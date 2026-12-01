@@ -20,6 +20,7 @@ class AstralUiAudioEngine {
     this.enabled = readInitialEnabled();
     this.voicePlaying = false;
     this.lastHoverTs = 0;
+    this.lastTabTs = 0;
     this._gestureBound = false;
     this._bindFirstGestureUnlock();
   }
@@ -152,6 +153,11 @@ class AstralUiAudioEngine {
 
   /** 切换板块、星芒导航轨或翻卷：清冽双音谐振金属声 */
   playTab() {
+    if (!this.enabled) return;
+    const nowMs = performance.now();
+    if (nowMs - this.lastTabTs < 40) return;
+    this.lastTabTs = nowMs;
+
     this._withReadyContext((ctx) => {
       const t = ctx.currentTime;
       const out = this.compressor || ctx.destination;

@@ -1057,6 +1057,7 @@ function renderEmptyStage() {
     <button type="button" class="btn-astral-line" id="stage-reset-btn">恢复全部展示</button>
   `;
   document.getElementById('stage-reset-btn')?.addEventListener('click', () => {
+    uiAudio.playTab();
     state.filters = {};
     state.keyword = '';
     dom.searchInput.value = '';
@@ -3502,11 +3503,14 @@ function openLightbox(url, caption) {
   dom.lightboxImg.src = url;
   dom.lightboxCaption.textContent = caption || '';
   dom.artLightbox.hidden = false;
+  uiAudio.playOpen();
 }
 
 function closeLightbox() {
+  if (!dom.artLightbox || dom.artLightbox.hidden) return;
   dom.artLightbox.hidden = true;
   dom.lightboxImg.removeAttribute('src');
+  uiAudio.playClose();
 }
 
 function syncViewerHash(categoryId, itemId, tabId) {
@@ -3746,6 +3750,7 @@ async function switchCategory(categoryId, options = {}) {
 }
 
 async function toggleGlobalScope() {
+  uiAudio.playTab();
   state.globalScope = !state.globalScope;
   dom.globalScopeBtn.setAttribute('aria-pressed', String(state.globalScope));
   if (state.globalScope) {
@@ -3870,6 +3875,7 @@ function openDeepSearchModal(initialQuery = '') {
   if (!dom.deepSearchModal) return;
   hideGlossaryPopover(true);
   dom.deepSearchModal.hidden = false;
+  uiAudio.playOpen();
   if (typeof initialQuery === 'string' && initialQuery) {
     dom.deepSearchInput.value = initialQuery;
   }
@@ -3885,6 +3891,7 @@ function openDeepSearchModal(initialQuery = '') {
 function closeDeepSearchModal() {
   if (!dom.deepSearchModal || dom.deepSearchModal.hidden) return;
   dom.deepSearchModal.hidden = true;
+  uiAudio.playClose();
 }
 
 function renderDeepSearchTabs() {
@@ -4027,6 +4034,7 @@ function bindEvents() {
   dom.navTabs.addEventListener('click', (e) => {
     const moreBtn = e.target.closest('#nav-more-btn');
     if (moreBtn) {
+      uiAudio.playTab();
       const menu = document.getElementById('nav-more-menu');
       if (menu) {
         const nextOpen = menu.hidden;
@@ -4053,6 +4061,7 @@ function bindEvents() {
 
   document.getElementById('brand-home-link')?.addEventListener('click', (e) => {
     e.preventDefault();
+    uiAudio.playTab();
     state.filters = {};
     state.keyword = '';
     dom.searchInput.value = '';
@@ -4075,6 +4084,7 @@ function bindEvents() {
   });
 
   dom.searchClearBtn.addEventListener('click', () => {
+    uiAudio.playTab();
     state.keyword = '';
     dom.searchInput.value = '';
     dom.searchClearBtn.hidden = true;
@@ -4086,11 +4096,13 @@ function bindEvents() {
   dom.globalScopeBtn.addEventListener('click', toggleGlobalScope);
 
   dom.mobileFilterToggle?.addEventListener('click', () => {
+    uiAudio.playTab();
     state.mobileFilterOpen = !state.mobileFilterOpen;
     syncMobileFilterUI();
   });
 
   dom.mobileFilterClear?.addEventListener('click', () => {
+    uiAudio.playTab();
     state.filters = {};
     renderFilterRibbon();
     renderGallery();
@@ -4099,6 +4111,7 @@ function bindEvents() {
   dom.filterGroups.addEventListener('click', (e) => {
     const btn = e.target.closest('.ribbon-btn');
     if (!btn) return;
+    uiAudio.playTab();
     const { filterKey, filterValue } = btn.dataset;
     if (String(state.filters[filterKey] ?? '') === String(filterValue)) {
       delete state.filters[filterKey];
@@ -4110,11 +4123,15 @@ function bindEvents() {
   });
 
   dom.sortSelect.addEventListener('change', () => {
+    uiAudio.playTab();
     state.sort = dom.sortSelect.value;
     renderGallery();
   });
 
-  dom.loadMoreBtn.addEventListener('click', appendMoreCards);
+  dom.loadMoreBtn.addEventListener('click', () => {
+    uiAudio.playTab();
+    appendMoreCards();
+  });
 
   if ('IntersectionObserver' in window) {
     loadObserver = new IntersectionObserver(
@@ -4154,17 +4171,23 @@ function bindEvents() {
   dom.viewerBody.addEventListener('error', handleImgFallback, true);
   dom.viewerBackdropArt?.addEventListener('error', handleImgFallback);
 
-  // 悬停轻触音效（严格去重，避免同一节点内滑动连发）
+  // 全局统一悬停轻触音效（覆盖顶栏、二级筛选菜单、排序、画廊卡片、详情轨/子按钮与弹层）
   let lastHoverEl = null;
-  const handleHoverSfx = (e, selector) => {
+  const HOVER_SFX_SELECTOR = 'button:not(:disabled), a[href], select, .gallery-card, .glossary-term';
+  document.addEventListener('pointerover', (e) => {
     if (window.matchMedia && !window.matchMedia('(pointer: fine)').matches) return;
-    const target = e.target.closest(selector);
+    const target = e.target.closest(HOVER_SFX_SELECTOR);
     if (!target || target === lastHoverEl) return;
     lastHoverEl = target;
     uiAudio.playHover();
-  };
-  dom.galleryGrid.addEventListener('pointerover', (e) => handleHoverSfx(e, '.gallery-card'));
-  dom.navTabs.addEventListener('pointerover', (e) => handleHoverSfx(e, '.nav-tab, .nav-more-item'));
+  });
+  document.addEventListener('pointerout', (e) => {
+    if (!lastHoverEl) return;
+    const related = e.relatedTarget;
+    if (!related || !lastHoverEl.contains(related)) {
+      lastHoverEl = null;
+    }
+  });
 
   // 全屏舞台内部全部交互委派（切 Tab / 技能 / 星魂 / 语音 / 分卷仅局部刷新幕布与轨，零闪烁）
   dom.viewerBody.addEventListener('click', (e) => {
@@ -4213,6 +4236,7 @@ function bindEvents() {
 
     const galBtn = e.target.closest('[data-gallery-idx]');
     if (galBtn) {
+      uiAudio.playTab();
       state.viewer.galleryIdx = Number(galBtn.dataset.galleryIdx) || 0;
       renderViewer('enter');
       return;
@@ -4226,6 +4250,7 @@ function bindEvents() {
 
     const skillBtn = e.target.closest('[data-skill-idx]');
     if (skillBtn) {
+      uiAudio.playTab();
       state.viewer.skillIdx = Number(skillBtn.dataset.skillIdx) || 0;
       updateViewerCurtainAndRail(false);
       return;
@@ -4233,13 +4258,22 @@ function bindEvents() {
 
     const eidBtn = e.target.closest('[data-eidolon-idx]');
     if (eidBtn) {
+      uiAudio.playTab();
       state.viewer.eidolonExpandAll = false;
       state.viewer.eidolonIdx = Number(eidBtn.dataset.eidolonIdx) || 0;
       updateViewerCurtainAndRail(false);
       return;
     }
 
+    if (e.target.closest('#toggle-eidolon-mode')) {
+      uiAudio.playTab();
+      state.viewer.eidolonExpandAll = !state.viewer.eidolonExpandAll;
+      updateViewerCurtainAndRail(false);
+      return;
+    }
+
     if (e.target.closest('#toggle-relic-mode')) {
+      uiAudio.playTab();
       state.viewer.relicExpandAll = !state.viewer.relicExpandAll;
       updateViewerCurtainAndRail(false);
       return;
@@ -4248,6 +4282,7 @@ function bindEvents() {
     const vLangBtn = e.target.closest('[data-voice-lang]');
     if (vLangBtn) {
       stopVoiceAudio();
+      uiAudio.playTab();
       state.viewer.voiceLang = vLangBtn.dataset.voiceLang;
       updateViewerCurtainAndRail(false);
       return;
@@ -4256,6 +4291,7 @@ function bindEvents() {
     const vTypeBtn = e.target.closest('[data-voice-type]');
     if (vTypeBtn) {
       stopVoiceAudio();
+      uiAudio.playTab();
       state.viewer.voiceType = vTypeBtn.dataset.voiceType;
       updateViewerCurtainAndRail(false);
       return;
@@ -4308,6 +4344,7 @@ function bindEvents() {
 
     const bookFontBtn = e.target.closest('[data-book-font]');
     if (bookFontBtn) {
+      uiAudio.playTab();
       const nextSize = BOOK_FONT_PRESETS[bookFontBtn.dataset.bookFont] || 17;
       state.viewer.fontSize = nextSize;
       localStorage.setItem('hsr_reader_font_size', String(nextSize));
@@ -4320,6 +4357,7 @@ function bindEvents() {
 
     const fontBtn = e.target.closest('[data-font-delta]');
     if (fontBtn) {
+      uiAudio.playTab();
       const next = Math.min(22, Math.max(13, state.viewer.fontSize + (Number(fontBtn.dataset.fontDelta) || 0)));
       state.viewer.fontSize = next;
       localStorage.setItem('hsr_reader_font_size', String(next));
@@ -4328,6 +4366,7 @@ function bindEvents() {
     }
 
     if (e.target.closest('#retry-detail-btn') && state.viewer.item) {
+      uiAudio.playTab();
       const targetItem = state.viewer.item;
       const targetCat = targetItem._categoryId || state.categoryId;
       state.viewer.detailLoading = true;
@@ -4338,6 +4377,7 @@ function bindEvents() {
     }
 
     if (e.target.closest('#copy-citation-btn') && state.viewer.item) {
+      uiAudio.playTab();
       const it = state.viewer.item;
       const vols = it.volumes || [];
       const activeVol = vols[state.viewer.subIndex];
@@ -4381,6 +4421,7 @@ function bindEvents() {
   dom.deepSearchBackdrop?.addEventListener('click', closeDeepSearchModal);
   dom.deepSearchClose?.addEventListener('click', closeDeepSearchModal);
   dom.deepSearchClear?.addEventListener('click', () => {
+    uiAudio.playTab();
     dom.deepSearchInput.value = '';
     runDeepSearch('');
     dom.deepSearchInput.focus();
@@ -4393,6 +4434,7 @@ function bindEvents() {
   dom.deepSearchTabs?.addEventListener('click', (e) => {
     const btn = e.target.closest('[data-deep-cat]');
     if (!btn) return;
+    uiAudio.playTab();
     deepSearchCatFilter = btn.dataset.deepCat;
     renderDeepSearchTabs();
     runDeepSearch(dom.deepSearchInput.value);
@@ -4400,6 +4442,7 @@ function bindEvents() {
   dom.deepSearchResults?.addEventListener('click', (e) => {
     const sug = e.target.closest('[data-deep-suggest]');
     if (sug) {
+      uiAudio.playTab();
       dom.deepSearchInput.value = sug.dataset.deepSuggest;
       runDeepSearch(dom.deepSearchInput.value);
       return;
@@ -4432,12 +4475,14 @@ function bindEvents() {
     const termBtn = e.target.closest('.glossary-term');
     if (termBtn) {
       e.stopPropagation();
+      uiAudio.playTab();
       showGlossaryPopover(termBtn);
     }
   }, true);
   dom.glossaryPopover?.addEventListener('pointerenter', () => clearTimeout(glossaryHideTimer));
   dom.glossaryPopover?.addEventListener('pointerleave', () => hideGlossaryPopover(false));
   dom.glossaryPopoverSearch?.addEventListener('click', () => {
+    uiAudio.playTab();
     const word = activeGlossaryTermText || dom.glossaryPopoverTerm?.textContent || '';
     hideGlossaryPopover(true);
     if (word) openDeepSearchModal(word);
