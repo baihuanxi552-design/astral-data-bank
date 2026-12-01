@@ -24,7 +24,7 @@ if not defined PY_CMD goto :no_python
 
 if /i "%~1"=="--check" goto :check_ok
 
-echo [信息] 正在增量同步全量角色/光锥/遗器/奇物及首批书籍与道具...
+echo [信息] 正在增量同步全量角色/光锥/遗器/奇物/敌对物种/祝福方程及首批书籍/道具/成就与全文索引...
 echo.
 %PY_CMD% scripts\sync_wiki.py --refresh
 if errorlevel 1 goto :sync_error

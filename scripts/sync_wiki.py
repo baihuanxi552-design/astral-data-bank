@@ -36,6 +36,7 @@ if hasattr(sys.stderr, "reconfigure"):
 ROOT_DIR = Path(__file__).resolve().parent.parent
 DATA_DIR = ROOT_DIR / "data"
 DETAILS_DIR = DATA_DIR / "details"
+SEARCH_DIR = DATA_DIR / "search"
 CACHE_DIR = ROOT_DIR / ".cache" / "raw_wiki"
 ICON_DIR = ROOT_DIR / "assets" / "icons"
 
@@ -65,6 +66,7 @@ PATH_CN_TO_KEY = {
     "丰饶": "abundance",
     "记忆": "remembrance",
     "欢愉": "elation",
+    "繁育": "propagation",
 }
 PATH_EN_TO_KEY = {
     "warrior": "destruction",
@@ -715,6 +717,34 @@ def parse_character(
     }
 
 
+def extract_lightcone_artwork(raw_html: str) -> str:
+    """从光锥详情原始 HTML 中提取不带米游社贴纸与外框的纯净立绘原画 URL。"""
+    if not raw_html:
+        return ""
+    m_dd = re.search(r'data-data="([^"]+)"', raw_html)
+    if m_dd:
+        try:
+            blocks = json.loads(urllib.parse.unquote(m_dd.group(1)))
+            if isinstance(blocks, list):
+                for blk in blocks:
+                    if not isinstance(blk, dict):
+                        continue
+                    img_url = str((blk.get("data") or {}).get("image") or "").strip()
+                    if img_url.startswith("http"):
+                        return img_url
+        except Exception:
+            pass
+    for tag in re.findall(r"<img[^>]+>", raw_html, flags=re.I):
+        if "material-image" in tag:
+            continue
+        m_src = re.search(r'src=["\']([^"\']+)["\']', tag, flags=re.I)
+        if m_src:
+            img_url = html_lib.unescape(m_src.group(1).strip())
+            if img_url.startswith("http"):
+                return img_url
+    return ""
+
+
 def parse_lightcone(row: dict, detail: dict) -> dict:
     """清洗单个光锥图鉴。"""
     cid = int(row["content_id"])
@@ -728,7 +758,9 @@ def parse_lightcone(row: dict, detail: dict) -> dict:
     rarity = parse_rarity(tags, default=4)
 
     mods = detail.get("contents") or []
-    raw_html = mods[0].get("text", "") if mods else (detail.get("content") or "")
+    full_html = mods[0].get("text", "") if mods else (detail.get("content") or "")
+    pure_art = extract_lightcone_artwork(full_html)
+    raw_html = full_html
     # 优先切分 PC 端表格，彻底消除 mobile 重复文本
     pc_pos = raw_html.find("obc-tml-light-table--pc")
     if pc_pos != -1:
@@ -774,6 +806,9 @@ def parse_lightcone(row: dict, detail: dict) -> dict:
         elif not story:
             story = plain[:1200]
 
+    fallback_card = card_img or icon_img
+    best_art = pure_art or fallback_card
+
     return {
         "id": f"lc-{cid}",
         "contentId": cid,
@@ -781,8 +816,9 @@ def parse_lightcone(row: dict, detail: dict) -> dict:
         "rarity": rarity,
         "path": path_key,
         "pathLabel": path_label,
-        "cardImage": card_img or icon_img,
-        "figureImage": card_img or icon_img,
+        "cardImage": best_art,
+        "figureImage": best_art,
+        "fallbackCardImage": fallback_card,
         "skillName": skill_name,
         "skillDesc": skill_desc,
         "story": story,
@@ -1333,6 +1369,18 @@ def split_character_record(char_rec: dict) -> tuple[dict, dict]:
     full_summary = char_rec.get("summary", "")
     short_summary = (full_summary[:119] + "…") if len(full_summary) > 120 else full_summary
 
+    rels = char_rec.get("relations") or {}
+    rel_lc_ids = list(dict.fromkeys(x["id"] for x in (rels.get("lightcones") or []) if x.get("id")))
+    rel_relic_ids = list(dict.fromkeys(x["id"] for x in (rels.get("relics") or []) if x.get("id")))
+    rel_mat_ids = list(dict.fromkeys(m["itemId"] for m in (char_rec.get("materials") or []) if m.get("itemId")))
+    rel_ids: dict[str, list[str]] = {}
+    if rel_lc_ids:
+        rel_ids["lc"] = rel_lc_ids
+    if rel_relic_ids:
+        rel_ids["rel"] = rel_relic_ids
+    if rel_mat_ids:
+        rel_ids["mat"] = rel_mat_ids
+
     summary_obj = {
         "id": cid_str,
         "contentId": char_rec.get("contentId"),
@@ -1364,6 +1412,8 @@ def split_character_record(char_rec: dict) -> tuple[dict, dict]:
         "hasMedia": bool(videos or has_anims),
         "searchExtra": " ".join(extra_tokens),
     }
+    if rel_ids:
+        summary_obj["relIds"] = rel_ids
 
     detail_obj = {
         "id": cid_str,
@@ -1424,6 +1474,627 @@ def write_detail_shards(category_key: str, detail_records: list[dict]) -> int:
     return len(detail_records)
 
 
+def _extract_data_blocks(raw_html: str) -> list[dict]:
+    """提取 HTML 中全部 URL 编码的 data-data JSON 模块列表。"""
+    blocks: list[dict] = []
+    if not raw_html:
+        return blocks
+    for m in re.finditer(r'data-data="([^"]+)"', raw_html):
+        try:
+            arr = json.loads(urllib.parse.unquote(m.group(1)))
+            if isinstance(arr, list):
+                blocks.extend(b for b in arr if isinstance(b, dict))
+        except Exception:
+            pass
+    return blocks
+
+
+def parse_enemy(row: dict, detail: dict) -> dict:
+    """清洗敌对物种档案（弱点图标、抗性、掉落材料、多阶段招式与背景设定）。"""
+    cid = int(row["content_id"])
+    tags = parse_filter_tags(row, 23)
+    ext_block = parse_ext_block(row, 23)
+    pic_list = ((ext_block.get("picture") or {}).get("list")) or []
+    card_img = pic_list[0] if pic_list else (row.get("icon") or "")
+
+    enemy_type = "普通"
+    area = ""
+    for t in tags:
+        if t.startswith("类型/"):
+            enemy_type = t.split("/", 1)[1].strip() or "普通"
+        elif t.startswith("区域/") and not area:
+            area = t.split("/", 1)[1].strip()
+
+    mods = detail.get("contents") or []
+    raw_html = mods[0].get("text", "") if mods else (detail.get("content") or "")
+    blocks = _extract_data_blocks(raw_html)
+
+    weak_icons: list[str] = []
+    resistance = ""
+    introduce = ""
+    materials: list[dict[str, str]] = []
+    figure_img = ""
+    skill_phases: list[dict] = []
+
+    for blk in blocks:
+        if blk.get("tmplKey") != "enemy":
+            continue
+        pk = blk.get("partKey")
+        bd = blk.get("data") or {}
+        if pk == "main":
+            if bd.get("kind"):
+                enemy_type = clean_inline(bd["kind"]) or enemy_type
+            if bd.get("area"):
+                area = clean_inline(clean_html(bd["area"])) or area
+            if bd.get("image"):
+                figure_img = str(bd["image"]).strip()
+            for u in re.findall(r'src=["\']([^"\']+)["\']', bd.get("weak") or "", flags=re.I):
+                u_clean = html_lib.unescape(u.strip())
+                if u_clean.startswith("http") and u_clean not in weak_icons:
+                    weak_icons.append(u_clean)
+            resistance = clean_inline(clean_html(bd.get("resistance") or ""))
+            introduce = clean_html(bd.get("introduce") or "")
+            for mat in (bd.get("material") or []):
+                if not isinstance(mat, dict):
+                    continue
+                mname = clean_inline(mat.get("name") or "")
+                micon = str(mat.get("icon") or "").strip()
+                if mname:
+                    materials.append({"name": mname, "icon": micon})
+        elif pk == "skill":
+            phase_name = clean_inline(bd.get("name") or "招式说明")
+            phase_skills: list[dict[str, str]] = []
+            for sk in (bd.get("attr") or []):
+                if not isinstance(sk, dict):
+                    continue
+                sname = clean_inline(sk.get("title") or sk.get("name_") or "")
+                sdesc = clean_html(sk.get("introduction") or "")
+                sgif = str(sk.get("gif") or "").strip()
+                if sname or sdesc:
+                    phase_skills.append({"name": sname or "技能", "desc": sdesc, "gif": sgif})
+            if phase_skills:
+                skill_phases.append({"phase": phase_name, "skills": phase_skills})
+
+    if not introduce:
+        introduce = clean_html(raw_html)[:800]
+
+    rarity = 5 if "首领" in enemy_type else (4 if "精英" in enemy_type else 3)
+    best_card = card_img or figure_img
+    best_fig = figure_img or card_img
+
+    return {
+        "id": f"en-{cid}",
+        "contentId": cid,
+        "name": clean_inline(detail.get("title") or row.get("title") or ""),
+        "enemyType": enemy_type,
+        "area": area or "未知星域",
+        "rarity": rarity,
+        "weakIcons": weak_icons,
+        "resistance": resistance,
+        "cardImage": best_card,
+        "figureImage": best_fig,
+        "introduce": introduce,
+        "materials": materials,
+        "skillPhases": skill_phases,
+    }
+
+
+def split_enemy_record(rec: dict) -> tuple[dict, dict]:
+    """拆分敌对物种为轻索引摘要与招式/背景分片。"""
+    eid = rec["id"]
+    intro = rec.get("introduce") or ""
+    short_intro = (intro[:105] + "…") if len(intro) > 106 else intro
+    phases = rec.get("skillPhases") or []
+    skill_titles = [
+        sk.get("name", "")
+        for ph in phases
+        for sk in (ph.get("skills") or [])
+        if sk.get("name")
+    ]
+    summary_obj = {
+        "id": eid,
+        "contentId": rec.get("contentId"),
+        "name": rec.get("name", ""),
+        "enemyType": rec.get("enemyType", "普通"),
+        "area": rec.get("area", ""),
+        "rarity": rec.get("rarity", 3),
+        "weakIcons": rec.get("weakIcons") or [],
+        "resistance": rec.get("resistance", ""),
+        "cardImage": rec.get("cardImage", ""),
+        "figureImage": rec.get("figureImage", ""),
+        "summary": short_intro,
+        "skillCount": len(skill_titles),
+        "searchExtra": " ".join(skill_titles),
+        "detailUrl": f"./data/details/enemies/{eid}.json",
+    }
+    detail_obj = {
+        "id": eid,
+        "introduce": intro,
+        "materials": rec.get("materials") or [],
+        "skillPhases": phases,
+    }
+    return summary_obj, detail_obj
+
+
+def _parse_blessing_767(detail: dict) -> list[dict]:
+    """解析经典模拟宇宙祝福总表 (767)。"""
+    out: list[dict] = []
+    html = (detail.get("contents") or [{}])[0].get("text", "")
+    for blk in _extract_data_blocks(html):
+        if blk.get("tmplKey") != "filter":
+            continue
+        for row in (blk.get("data") or {}).get("data") or []:
+            if not isinstance(row, dict):
+                continue
+            name = clean_inline(row.get("name") or "")
+            if not name:
+                continue
+            ftags = row.get("filter") or []
+            path_label = clean_inline(clean_html(row.get("extend_0_") or ""))
+            kind = "祝福"
+            rarity = 1
+            for t in ftags:
+                if t.startswith("命途-") and not path_label:
+                    path_label = t.split("-", 1)[1].strip()
+                elif t.startswith("种类-"):
+                    kind = t.split("-", 1)[1].strip() or "祝福"
+                elif t.startswith("星级-"):
+                    st = t.split("-", 1)[1].strip()
+                    if "三星" in st:
+                        rarity = 3
+                    elif "二星" in st:
+                        rarity = 2
+            path_key = PATH_CN_TO_KEY.get(path_label, "")
+            effect = clean_html(row.get("extend_1_") or "")
+            out.append({
+                "name": name,
+                "kind": "祝福" if kind == "其他祝福" else kind,
+                "path": path_key,
+                "pathLabel": path_label or "通用",
+                "rarity": rarity,
+                "requirement": "",
+                "effect": effect,
+                "modes": ["模拟宇宙"],
+            })
+    return out
+
+
+def _parse_du_blessings_and_equations(detail: dict, mode_name: str) -> list[dict]:
+    """解析差分宇宙专题合集页（3164/4993/7483）中的「祝福」与「方程」表格。"""
+    out: list[dict] = []
+    for tab in detail.get("contents") or []:
+        tname = (tab.get("name") or "").strip()
+        if tname not in ("祝福", "方程"):
+            continue
+        for blk in _extract_data_blocks(tab.get("text") or ""):
+            bd = blk.get("data") or {}
+            if tname == "祝福":
+                table_html = bd.get("text") or ""
+                rows = re.findall(r"<tr[^>]*>(.*?)</tr>", table_html, flags=re.I | re.S)
+                for tr in rows[1:]:
+                    cells = [clean_html(c) for c in re.findall(r"<t[dh][^>]*>(.*?)</t[dh]>", tr, flags=re.I | re.S)]
+                    if len(cells) < 4:
+                        continue
+                    bname = clean_inline(cells[0])
+                    if not bname or bname == "祝福":
+                        continue
+                    star_txt = clean_inline(cells[1])
+                    rarity = 3 if ("三" in star_txt or "3" in star_txt) else (2 if ("二" in star_txt or "2" in star_txt) else 1)
+                    path_label = clean_inline(cells[2])
+                    path_key = PATH_CN_TO_KEY.get(path_label, "")
+                    if len(cells) >= 5:
+                        effect = f"强化前：{cells[3]}\n\n强化后：{cells[4]}"
+                    else:
+                        effect = cells[3]
+                    out.append({
+                        "name": bname,
+                        "kind": "祝福",
+                        "path": path_key,
+                        "pathLabel": path_label or "通用",
+                        "rarity": rarity,
+                        "requirement": "",
+                        "effect": effect,
+                        "modes": [mode_name],
+                    })
+            else:
+                for sub in (bd.get("attr") or []):
+                    if not isinstance(sub, dict):
+                        continue
+                    sub_title = clean_inline(sub.get("name_") or "")
+                    if "特性" in sub_title:
+                        continue
+                    rarity = 3 if ("三" in sub_title or "命途" in sub_title or "临界" in sub_title) else (2 if "二" in sub_title else 1)
+                    table_html = sub.get("text") or ""
+                    rows = re.findall(r"<tr[^>]*>(.*?)</tr>", table_html, flags=re.I | re.S)
+                    for tr in rows[1:]:
+                        cells = [clean_html(c) for c in re.findall(r"<t[dh][^>]*>(.*?)</t[dh]>", tr, flags=re.I | re.S)]
+                        if len(cells) < 2:
+                            continue
+                        eq_name = clean_inline(cells[0])
+                        if not eq_name or eq_name in ("名称", "方程", "方程名称"):
+                            continue
+                        if len(cells) == 2:
+                            req, eff = "", cells[1]
+                        else:
+                            req = clean_inline(cells[1])
+                            eff = "\n\n".join(c for c in cells[2:] if c)
+                        # 从达成条件提取主命途
+                        path_label = "方程"
+                        path_key = ""
+                        for cn, pk in PATH_CN_TO_KEY.items():
+                            if cn in req:
+                                path_label = cn
+                                path_key = pk
+                                break
+                        out.append({
+                            "name": eq_name,
+                            "kind": "临界方程" if "临界" in sub_title else "方程",
+                            "path": path_key,
+                            "pathLabel": path_label,
+                            "rarity": rarity,
+                            "requirement": req,
+                            "effect": eff,
+                            "modes": [mode_name],
+                        })
+    return out
+
+
+def parse_all_blessings(blessing_details: dict[int, dict]) -> list[dict]:
+    """汇总经典模拟宇宙（767）与三期差分宇宙的祝福与方程，去重合并版本模式。"""
+    batches: list[list[dict]] = []
+    if 767 in blessing_details:
+        batches.append(_parse_blessing_767(blessing_details[767]))
+    for cid, mode_name in (
+        (3164, "差分宇宙·人间喜剧"),
+        (4993, "差分宇宙·千面英雄"),
+        (7483, "差分宇宙·乐园漫记"),
+    ):
+        if cid in blessing_details:
+            batches.append(_parse_du_blessings_and_equations(blessing_details[cid], mode_name))
+
+    merged: dict[tuple[str, str], dict] = {}
+    seq = 0
+    for batch in batches:
+        for row in batch:
+            group = "eq" if "方程" in (row.get("kind") or "") else "bl"
+            key = (group, row["name"])
+            if key not in merged:
+                seq += 1
+                merged[key] = {**row, "_seq": seq}
+            else:
+                cur = merged[key]
+                for md in row.get("modes") or []:
+                    if md and md not in cur["modes"]:
+                        cur["modes"].append(md)
+                if row.get("effect"):
+                    cur["effect"] = row["effect"]
+                if row.get("requirement"):
+                    cur["requirement"] = row["requirement"]
+                if row.get("path"):
+                    cur["path"] = row["path"]
+                    cur["pathLabel"] = row["pathLabel"]
+                cur["rarity"] = row.get("rarity", cur["rarity"])
+
+    res = list(merged.values())
+    res.sort(key=lambda x: (-int(x.get("rarity") or 1), x.get("_seq", 0)))
+    out: list[dict] = []
+    for idx, item in enumerate(res, start=1):
+        item.pop("_seq", None)
+        pk = item.get("path") or ""
+        local_icon = f"./assets/icons/path_{pk}.png" if pk in PATH_KEY_TO_CN else ""
+        item["id"] = f"bls-{idx}"
+        item["cardImage"] = local_icon
+        item["figureImage"] = local_icon
+        out.append(item)
+    return out
+
+
+def parse_event(row: dict, detail: dict) -> dict:
+    """清洗模拟宇宙/差分宇宙事件图鉴（事件发生地、奖励与交互分支剧情）。"""
+    cid = int(row["content_id"])
+    mods = detail.get("contents") or []
+    raw_html = mods[0].get("text", "") if mods else (detail.get("content") or "")
+    blocks = _extract_data_blocks(raw_html)
+
+    icon_url = row.get("icon") or detail.get("icon") or ""
+    world = "模拟宇宙"
+    rewards: list[str] = []
+    intro_parts: list[str] = []
+    branches: list[dict[str, str]] = []
+
+    def _clean_dialogue_html(h: str) -> str:
+        # 保留说话人标签 【xxx】
+        s = re.sub(
+            r'<span[^>]*class="[^"]*colorful-tag[^"]*"[^>]*>(.*?)</span>',
+            lambda m: f"【{clean_inline(m.group(1))}】",
+            h or "",
+            flags=re.I | re.S,
+        )
+        return clean_html(s)
+
+    for blk in blocks:
+        tk = blk.get("tmplKey")
+        pk = blk.get("partKey")
+        bd = blk.get("data") or {}
+        if tk == "heritage" and pk == "main":
+            if bd.get("image") and not icon_url:
+                icon_url = str(bd["image"]).strip()
+            w_txt = clean_inline(clean_html(bd.get("desc") or ""))
+            if w_txt and world == "模拟宇宙":
+                world = w_txt
+            r_txt = clean_html(bd.get("story") or "")
+            if r_txt and r_txt not in rewards:
+                rewards.append(r_txt)
+        elif tk == "mission" and pk == "interactiveDialogue":
+            attr = bd.get("attr") or {}
+            nodes_adj = attr.get("nodes") or {}
+            contents_map = attr.get("contents") or {}
+            children_set = {ch for ch_list in nodes_adj.values() if isinstance(ch_list, list) for ch in ch_list}
+            roots = [nid for nid in contents_map.keys() if nid not in children_set] or list(contents_map.keys())[:1]
+            visited: set[str] = set()
+            queue = list(roots)
+            while queue:
+                nid = queue.pop(0)
+                if nid in visited:
+                    continue
+                visited.add(nid)
+                node_obj = contents_map.get(nid) or {}
+                opt = clean_inline(node_obj.get("option") or "")
+                dlg = _clean_dialogue_html(node_obj.get("dialogue") or "")
+                if not opt and dlg and nid in roots:
+                    intro_parts.append(dlg)
+                elif opt or dlg:
+                    branches.append({"option": opt or "事件节点", "dialogue": dlg})
+                for nxt in (nodes_adj.get(nid) or []):
+                    if nxt not in visited:
+                        queue.append(nxt)
+        elif tk == "general" and pk == "desc" and not branches:
+            dtxt = _clean_dialogue_html(bd.get("text") or "")
+            if dtxt:
+                intro_parts.append(dtxt)
+
+    reward_summary = "\n".join(rewards).strip()
+    intro = "\n\n".join(intro_parts).strip()
+    if not intro and not branches:
+        intro = clean_html(raw_html)[:1000]
+
+    return {
+        "id": f"ev-{cid}",
+        "contentId": cid,
+        "name": clean_inline(detail.get("title") or row.get("title") or ""),
+        "world": world or "模拟宇宙",
+        "rarity": 4,
+        "cardImage": icon_url,
+        "figureImage": icon_url,
+        "rewardSummary": reward_summary,
+        "intro": intro,
+        "branches": branches,
+    }
+
+
+def split_event_record(rec: dict) -> tuple[dict, dict]:
+    """拆分模拟宇宙事件为轻索引摘要与完整分支剧情分片。"""
+    evid = rec["id"]
+    reward_txt = rec.get("rewardSummary") or ""
+    short_rew = (reward_txt[:95] + "…") if len(reward_txt) > 96 else reward_txt
+    branches = rec.get("branches") or []
+    summary_obj = {
+        "id": evid,
+        "contentId": rec.get("contentId"),
+        "name": rec.get("name", ""),
+        "world": rec.get("world", "模拟宇宙"),
+        "rarity": rec.get("rarity", 4),
+        "cardImage": rec.get("cardImage", ""),
+        "figureImage": rec.get("figureImage", ""),
+        "rewardSummary": short_rew,
+        "branchCount": len(branches),
+        "searchExtra": " ".join(b.get("option", "") for b in branches[:12]),
+        "detailUrl": f"./data/details/events/{evid}.json",
+    }
+    detail_obj = {
+        "id": evid,
+        "rewardSummary": reward_txt,
+        "intro": rec.get("intro", ""),
+        "branches": branches,
+    }
+    return summary_obj, detail_obj
+
+
+def parse_achievement(row: dict, detail: dict) -> dict:
+    """清洗成就图鉴（成就条件、版本标签与图文攻略步骤）。"""
+    cid = int(row["content_id"])
+    tags = parse_filter_tags(row, 173)
+    version = "经典"
+    for t in tags:
+        if t.startswith("版本/"):
+            version = t.split("/", 1)[1].strip() or "经典"
+            break
+
+    mods = detail.get("contents") or []
+    raw_html = mods[0].get("text", "") if mods else (detail.get("content") or "")
+    blocks = _extract_data_blocks(raw_html)
+
+    steps: list[dict[str, str]] = []
+    for blk in blocks:
+        if blk.get("tmplKey") == "general" and blk.get("partKey") == "achieve":
+            for ent in (blk.get("data") or {}).get("attr") or []:
+                if not isinstance(ent, dict):
+                    continue
+                txt = clean_html(ent.get("desc") or "")
+                img = str(ent.get("image") or "").strip()
+                if txt or img:
+                    steps.append({"text": txt, "image": img})
+
+    if not steps:
+        plain = clean_html(raw_html)[:500]
+        if plain:
+            steps.append({"text": plain, "image": ""})
+
+    desc = steps[0]["text"] if steps and steps[0]["text"] else ""
+    return {
+        "id": f"ach-{cid}",
+        "contentId": cid,
+        "name": clean_inline(detail.get("title") or row.get("title") or ""),
+        "version": version,
+        "rarity": 4,
+        "cardImage": "",
+        "figureImage": "",
+        "desc": desc,
+        "guideSteps": steps,
+    }
+
+
+def _compact_search_text(text: str) -> str:
+    """压缩检索文本中的多余换行与空白。"""
+    return re.sub(r"\s+", " ", (text or "").strip())
+
+
+def build_fulltext_search_shards() -> tuple[list[str], int]:
+    """扫描已写入的 data/*.json 与 data/details/*/*.json，生成轻量跨库全文检索引擎分片。"""
+    SEARCH_DIR.mkdir(parents=True, exist_ok=True)
+    char_docs: list[list] = []
+    book_docs: list[list] = []
+    archive_docs: list[list] = []
+
+    def _load_items(fname: str) -> list[dict]:
+        p = DATA_DIR / fname
+        if not p.exists():
+            return []
+        try:
+            return json.loads(p.read_text(encoding="utf-8")).get("items") or []
+        except Exception:
+            return []
+
+    def _load_shard(cat: str, item_id: str) -> dict:
+        p = DETAILS_DIR / cat / f"{item_id}.json"
+        if not p.exists():
+            return {}
+        try:
+            return json.loads(p.read_text(encoding="utf-8"))
+        except Exception:
+            return {}
+
+    # 1. characters（简介/技能/行迹/星魂/全部故事/中文语音）
+    for c in _load_items("characters.json"):
+        cid = c["id"]
+        cname = c.get("name", "")
+        det = _load_shard("characters", cid)
+        ov_txt = _compact_search_text(f"{c.get('faction','')} {c.get('world','')} {det.get('summary') or c.get('summary','')}")
+        if ov_txt:
+            char_docs.append(["characters", cid, cname, "overview", 0, "档案概览", ov_txt])
+        sk_parts = []
+        for s in det.get("skills") or []:
+            sk_parts.append(s.get("name", ""))
+            for ent in s.get("entries") or []:
+                sk_parts.append(f"{ent.get('subTitle','')} {ent.get('desc','')}")
+        for tr in det.get("traces") or []:
+            sk_parts.append(f"{tr.get('name','')} {tr.get('desc','')}")
+        sk_txt = _compact_search_text(" ".join(sk_parts))
+        if sk_txt:
+            char_docs.append(["characters", cid, cname, "skills", 0, "技能行迹", sk_txt])
+        eid_txt = _compact_search_text(" ".join(f"{e.get('name','')} {e.get('desc','')}" for e in (det.get("eidolons") or [])))
+        if eid_txt:
+            char_docs.append(["characters", cid, cname, "eidolons", 0, "星魂", eid_txt])
+        for s_idx, st in enumerate(det.get("stories") or []):
+            st_txt = _compact_search_text(f"{st.get('title','')} {st.get('content','')}")
+            if st_txt:
+                char_docs.append(["characters", cid, cname, "stories", s_idx, st.get("title") or f"角色故事 {s_idx + 1}", st_txt])
+        for v_idx, vo in enumerate(det.get("voices") or []):
+            if vo.get("lang") not in ("中", "", None):
+                continue
+            vo_txt = _compact_search_text(f"{vo.get('title','')} {vo.get('content','')}")
+            if vo_txt:
+                char_docs.append(["characters", cid, cname, "voices", v_idx, f"语音·{vo.get('title') or v_idx + 1}", vo_txt])
+
+    # 2. books（全部典籍描述与每一分卷）
+    for b in _load_items("books.json"):
+        bid = b["id"]
+        bname = b.get("name", "")
+        det = _load_shard("books", bid)
+        vols = det.get("volumes") or []
+        if not vols and (b.get("summary") or b.get("obtain")):
+            book_docs.append(["books", bid, bname, "volumes", 0, "典籍摘要", _compact_search_text(f"{b.get('obtain','')} {b.get('summary','')}")])
+        for v_idx, vol in enumerate(vols):
+            prefix = f"{b.get('summary','')} " if v_idx == 0 else ""
+            v_txt = _compact_search_text(f"{vol.get('title','')} {prefix}{vol.get('content','')}")
+            if v_txt:
+                book_docs.append(["books", bid, bname, "volumes", v_idx, vol.get("title") or f"卷 {v_idx + 1}", v_txt])
+
+    # 3. 其余全部图鉴板块合入 archives.json
+    for lc in _load_items("lightcones.json"):
+        if lc.get("story"):
+            archive_docs.append(["lightcones", lc["id"], lc["name"], "story", 0, "光锥故事", _compact_search_text(lc["story"])])
+        if lc.get("skillDesc"):
+            archive_docs.append(["lightcones", lc["id"], lc["name"], "skill", 0, lc.get("skillName") or "叠影效果", _compact_search_text(f"{lc.get('skillName','')} {lc['skillDesc']}")])
+
+    for rel in _load_items("relics.json"):
+        b_txt = _compact_search_text(" ".join(f"{b.get('count','')}件套 {b.get('desc','')}" for b in (rel.get("setBonuses") or [])))
+        if b_txt:
+            archive_docs.append(["relics", rel["id"], rel["name"], "overview", 0, "套装效果", b_txt])
+        for p_idx, p in enumerate(rel.get("pieces") or []):
+            p_txt = _compact_search_text(f"{p.get('name','')} {p.get('summary','')} {p.get('story','')}")
+            if p_txt:
+                archive_docs.append(["relics", rel["id"], rel["name"], f"piece-{p_idx}", p_idx, f"{p.get('slot','部位')}·{p.get('name','')}", p_txt])
+
+    for cur in _load_items("curios.json"):
+        c_txt = _compact_search_text(f"{cur.get('effect','')} {cur.get('story','')}")
+        if c_txt:
+            archive_docs.append(["curios", cur["id"], cur["name"], "curio", 0, cur.get("curioTypeLabel") or "奇物档案", c_txt])
+
+    for itm in _load_items("items.json"):
+        i_txt = _compact_search_text(f"{itm.get('summary','')} {itm.get('source','')}")
+        if i_txt:
+            archive_docs.append(["items", itm["id"], itm["name"], "item", 0, itm.get("subCategory") or "道具考据", i_txt])
+
+    for en in _load_items("enemies.json"):
+        eid = en["id"]
+        ename = en["name"]
+        det = _load_shard("enemies", eid)
+        intro = _compact_search_text(det.get("introduce") or en.get("summary") or "")
+        if intro:
+            archive_docs.append(["enemies", eid, ename, "overview", 0, "物种档案", intro])
+        sk_txt = _compact_search_text(" ".join(
+            f"{sk.get('name','')} {sk.get('desc','')}"
+            for ph in (det.get("skillPhases") or [])
+            for sk in (ph.get("skills") or [])
+        ))
+        if sk_txt:
+            archive_docs.append(["enemies", eid, ename, "skills", 0, "招式说明", sk_txt])
+
+    for bls in _load_items("blessings.json"):
+        b_txt = _compact_search_text(f"{bls.get('requirement','')} {bls.get('effect','')}")
+        if b_txt:
+            archive_docs.append(["blessings", bls["id"], bls["name"], "blessing", 0, f"{bls.get('pathLabel','')}·{bls.get('kind','')}", b_txt])
+
+    for ev in _load_items("events.json"):
+        evid = ev["id"]
+        evname = ev["name"]
+        det = _load_shard("events", evid)
+        ov = _compact_search_text(f"{det.get('rewardSummary') or ev.get('rewardSummary','')} {det.get('intro','')}")
+        if ov:
+            archive_docs.append(["events", evid, evname, "overview", 0, "事件概要", ov])
+        for br_idx, br in enumerate(det.get("branches") or []):
+            br_txt = _compact_search_text(f"{br.get('option','')} {br.get('dialogue','')}")
+            if br_txt:
+                archive_docs.append(["events", evid, evname, "branches", br_idx, br.get("option") or f"分支 {br_idx + 1}", br_txt])
+
+    for ach in _load_items("achievements.json"):
+        a_txt = _compact_search_text(" ".join(st.get("text", "") for st in (ach.get("guideSteps") or [])) or ach.get("desc", ""))
+        if a_txt:
+            archive_docs.append(["achievements", ach["id"], ach["name"], "achievement", 0, f"成就·{ach.get('version','')}", a_txt])
+
+    write_json_atomic(SEARCH_DIR / "characters.json", {"docs": char_docs}, compact=True)
+    write_json_atomic(SEARCH_DIR / "books.json", {"docs": book_docs}, compact=True)
+    write_json_atomic(SEARCH_DIR / "archives.json", {"docs": archive_docs}, compact=True)
+    total_docs = len(char_docs) + len(book_docs) + len(archive_docs)
+    shard_urls = [
+        "./data/search/characters.json",
+        "./data/search/books.json",
+        "./data/search/archives.json",
+    ]
+    return shard_urls, total_docs
+
+
 def build_content_index(json_path: Path) -> dict[int, dict]:
     """从已生成的 JSON 文件建立 contentId -> 条目索引，用于角色跨板块关联推荐。"""
     if not json_path.exists():
@@ -1446,13 +2117,73 @@ def build_item_name_index(json_path: Path) -> dict[str, dict]:
         return {}
 
 
+def sync_expansion_categories(by_id: dict[int, dict], args: argparse.Namespace, now_iso: str) -> dict[str, dict]:
+    """同步并清洗四大扩展图鉴：敌对物种、祝福与方程、模拟事件、成就图鉴。"""
+    enemy_rows = (by_id.get(23) or {}).get("list") or []
+    event_rows = (by_id.get(103) or {}).get("list") or []
+    ach_rows_all = (by_id.get(173) or {}).get("list") or []
+    ach_rows = ach_rows_all if (args.all or args.expand_only) else ach_rows_all[: max(1, args.ach_limit)]
+
+    blessing_cids = [767, 3164, 4993, 7483]
+    print(
+        f"[扩展目录] 敌对物种={len(enemy_rows)} | 模拟事件={len(event_rows)} | "
+        f"祝福合集={len(blessing_cids)}个 | 成就={len(ach_rows)}/{len(ach_rows_all)}"
+    )
+
+    enemy_details = fetch_details_batch([int(r["content_id"]) for r in enemy_rows], args.refresh, "敌对物种")
+    blessing_details = fetch_details_batch(blessing_cids, args.refresh, "祝福与方程")
+    event_details = fetch_details_batch([int(r["content_id"]) for r in event_rows], args.refresh, "模拟事件")
+    ach_details = fetch_details_batch([int(r["content_id"]) for r in ach_rows], args.refresh, "成就图鉴")
+
+    enemies = [parse_enemy(r, enemy_details[int(r["content_id"])]) for r in enemy_rows]
+    enemy_pairs = [split_enemy_record(e) for e in enemies]
+    enemy_summaries = [p[0] for p in enemy_pairs]
+    write_detail_shards("enemies", [p[1] for p in enemy_pairs])
+
+    blessings = parse_all_blessings(blessing_details)
+
+    events = [parse_event(r, event_details[int(r["content_id"])]) for r in event_rows]
+    event_pairs = [split_event_record(ev) for ev in events]
+    event_summaries = [p[0] for p in event_pairs]
+    write_detail_shards("events", [p[1] for p in event_pairs])
+
+    achievements = [parse_achievement(r, ach_details[int(r["content_id"])]) for r in ach_rows]
+
+    exp_datasets = {
+        "enemies": (enemy_summaries, len(enemy_rows), "敌对物种", True),
+        "blessings": (blessings, len(blessings), "祝福方程", False),
+        "events": (event_summaries, len(event_rows), "模拟事件", True),
+        "achievements": (achievements, len(ach_rows_all), "成就", False),
+    }
+
+    exp_counts: dict[str, dict] = {}
+    for key, (rows_out, total_avail, title, sharded) in exp_datasets.items():
+        exp_counts[key] = {"title": title, "synced": len(rows_out), "totalAvailable": total_avail}
+        meta_obj = {
+            "category": key,
+            "title": title,
+            "source": "米游社·星穹铁道观测枢",
+            "updatedAt": now_iso,
+            "synced": len(rows_out),
+            "totalAvailable": total_avail,
+        }
+        if sharded:
+            meta_obj["sharded"] = True
+        write_json_atomic(DATA_DIR / f"{key}.json", {"meta": meta_obj, "items": rows_out}, compact=True)
+    return exp_counts
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description="星穹智库官方观测枢实时数据同步脚本")
-    parser.add_argument("--all", action="store_true", help="全量同步全部阅读物、全拓展奇物与全量材料/道具")
+    parser.add_argument("--all", action="store_true", help="全量同步全部阅读物、全拓展奇物、全量材料/道具与全量成就")
     parser.add_argument("--chars-only", action="store_true", help="仅基于本地缓存深度重洗 characters.json")
+    parser.add_argument("--lightcones-only", action="store_true", help="仅基于本地缓存深度重洗 lightcones.json")
+    parser.add_argument("--expand-only", action="store_true", help="同步四大扩展板块（敌对物种/祝福方程/模拟事件/成就）并重建全文索引")
+    parser.add_argument("--search-only", action="store_true", help="仅基于本地已有 data/ 重建跨库全文检索引擎分片")
     parser.add_argument("--refresh", action="store_true", help="忽略本地缓存并重新拉取远端接口")
     parser.add_argument("--books-limit", type=int, default=80, help="默认模式拉取阅读物条数上限")
     parser.add_argument("--items-limit", type=int, default=50, help="默认模式消耗品/贵重物/特殊道具/任务道具各自条数上限")
+    parser.add_argument("--ach-limit", type=int, default=200, help="默认模式成就条数上限")
     args = parser.parse_args()
 
     print("============================================================")
@@ -1460,6 +2191,18 @@ def main() -> int:
     print("============================================================")
 
     now_iso = datetime.now(timezone(timedelta(hours=8))).strftime("%Y-%m-%d %H:%M:%S")
+
+    if args.search_only:
+        shard_urls, total_docs = build_fulltext_search_shards()
+        meta_path = DATA_DIR / "meta.json"
+        if meta_path.exists():
+            meta_payload = json.loads(meta_path.read_text(encoding="utf-8"))
+            meta_payload["updatedAt"] = now_iso
+            meta_payload["searchShards"] = shard_urls
+            meta_payload["searchDocCount"] = total_docs
+            write_json_atomic(meta_path, meta_payload, compact=False)
+        print(f"[完成] 已重建跨库全文检索分片 -> data/search/ (共 {total_docs} 条索引片段)")
+        return 0
 
     # 1. 下载官方原版命途与属性透明图标
     dl_icons = download_official_icons(refresh=args.refresh)
@@ -1516,6 +2259,56 @@ def main() -> int:
             meta_payload["shardedCategories"] = ["characters", "books"]
             write_json_atomic(meta_path, meta_payload, compact=False)
         print(f"[完成] 已深度重洗 {len(char_summaries)} 名角色摘要与详情分片 -> data/characters.json & data/details/characters/")
+        return 0
+
+    if args.lightcones_only:
+        lc_rows = by_id[19]["list"]
+        print(f"[模式] 仅重洗光锥图鉴 (共 {len(lc_rows)} 张，优先复用本地 .cache/raw_wiki)")
+        lc_details = fetch_details_batch([int(r["content_id"]) for r in lc_rows], args.refresh, "光锥")
+        lightcones = [parse_lightcone(r, lc_details[int(r["content_id"])]) for r in lc_rows]
+        write_json_atomic(
+            DATA_DIR / "lightcones.json",
+            {
+                "meta": {
+                    "category": "lightcones",
+                    "title": "光锥",
+                    "source": "米游社·星穹铁道观测枢",
+                    "updatedAt": now_iso,
+                    "synced": len(lightcones),
+                    "totalAvailable": len(lc_rows),
+                },
+                "items": lightcones,
+            },
+            compact=True,
+        )
+        meta_path = DATA_DIR / "meta.json"
+        if meta_path.exists():
+            meta_payload = json.loads(meta_path.read_text(encoding="utf-8"))
+            meta_payload["updatedAt"] = now_iso
+            meta_payload.setdefault("counts", {})["lightcones"] = {
+                "title": "光锥",
+                "synced": len(lightcones),
+                "totalAvailable": len(lc_rows),
+            }
+            write_json_atomic(meta_path, meta_payload, compact=False)
+        print(f"[完成] 已重洗 {len(lightcones)} 张光锥纯净原画 -> data/lightcones.json")
+        return 0
+
+    if args.expand_only:
+        exp_counts = sync_expansion_categories(by_id, args, now_iso)
+        shard_urls, total_docs = build_fulltext_search_shards()
+        meta_path = DATA_DIR / "meta.json"
+        meta_payload = json.loads(meta_path.read_text(encoding="utf-8")) if meta_path.exists() else {}
+        meta_payload["updatedAt"] = now_iso
+        meta_payload["shardedCategories"] = ["characters", "books", "enemies", "events"]
+        meta_payload["searchShards"] = shard_urls
+        meta_payload["searchDocCount"] = total_docs
+        meta_payload.setdefault("counts", {}).update(exp_counts)
+        write_json_atomic(meta_path, meta_payload, compact=False)
+        print("\n[完成] 扩展板块与跨库全文检索引擎分片已更新：")
+        for k, v in exp_counts.items():
+            print(f"  - {v['title']} ({k}.json): {v['synced']} / {v['totalAvailable']} 条")
+        print(f"  - 全文检索分片 (data/search/): {total_docs} 条检索片段")
         return 0
 
     lc_rows = by_id[19]["list"]
@@ -1617,12 +2410,18 @@ def main() -> int:
             compact=True,
         )
 
+    exp_counts = sync_expansion_categories(by_id, args, now_iso)
+    counts_meta.update(exp_counts)
+    shard_urls, total_docs = build_fulltext_search_shards()
+
     meta_payload = {
         "source": "米游社·星穹铁道观测枢官方实时 API",
         "iconSource": "sr.yatta.moe 官方原版 UI 透明图标",
         "updatedAt": now_iso,
         "mode": mode_str,
-        "shardedCategories": ["characters", "books"],
+        "shardedCategories": ["characters", "books", "enemies", "events"],
+        "searchShards": shard_urls,
+        "searchDocCount": total_docs,
         "counts": counts_meta,
         "latestCharacters": [c["name"] for c in char_summaries[:10]],
     }
@@ -1631,6 +2430,7 @@ def main() -> int:
     print("\n[完成] 真实数据已同步至 data/ 目录（紧凑分片格式）：")
     for k, v in counts_meta.items():
         print(f"  - {v['title']} ({k}.json): {v['synced']} / {v['totalAvailable']} 条")
+    print(f"  - 全文检索分片 (data/search/): {total_docs} 条检索片段")
     print("  - 最新角色:", "、".join(meta_payload["latestCharacters"][:6]))
     return 0
 

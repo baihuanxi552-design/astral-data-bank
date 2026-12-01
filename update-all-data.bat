@@ -24,7 +24,7 @@ if not defined PY_CMD goto :no_python
 
 if /i "%~1"=="--check" goto :check_ok
 
-echo [信息] 正在全量同步全部角色、光锥、遗器、奇物、书籍与道具...
+echo [信息] 正在全量同步全库十大板块（角色/光锥/遗器/奇物/书籍/道具/敌对物种/祝福方程/事件/成就）及全文索引...
 echo [提示] 首次全量同步约需 2~3 分钟，支持断点续传，请耐心等待。
 echo.
 %PY_CMD% scripts\sync_wiki.py --all --refresh

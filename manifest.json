@@ -1,0 +1,19 @@
+{
+  "name": "星穹智库 — 崩坏：星穹铁道全量设定集与沉浸式考据馆",
+  "short_name": "星穹智库",
+  "description": "收录《崩坏：星穹铁道》官方角色档案、语音台词、光锥图鉴、遗器考据、模拟宇宙奇物、祝福方程、书籍与成就的全量设考图鉴。",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#090c16",
+  "theme_color": "#090c16",
+  "lang": "zh-CN",
+  "icons": [
+    {
+      "src": "./assets/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

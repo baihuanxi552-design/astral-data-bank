@@ -5,25 +5,33 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="referrer" content="no-referrer" />
   <meta name="theme-color" content="#090c16" />
-  <link
-    rel="icon"
-    type="image/svg+xml"
-    href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' fill='%23090c16'/%3E%3Ccircle cx='20' cy='20' r='14' fill='none' stroke='%23ebd096' stroke-width='1.4'/%3E%3Cpath d='M20 6L22.6 17.4L34 20L22.6 22.6L20 34L17.4 22.6L6 20L17.4 17.4L20 6Z' fill='%23f6f4ef'/%3E%3C/svg%3E"
-  />
+  <link rel="icon" type="image/svg+xml" href="./assets/favicon.svg" />
+  <link rel="manifest" href="./manifest.json" />
   <title>星穹智库 — 崩坏：星穹铁道全量设定集与沉浸式考据馆</title>
   <meta
     name="description"
-    content="星穹智库：收录《崩坏：星穹铁道》官方角色档案、光锥图鉴、遗器考据、模拟宇宙奇物、书籍阅读物与消耗品任务道具。"
+    content="星穹智库：收录《崩坏：星穹铁道》官方角色档案、光锥图鉴、遗器考据、模拟宇宙奇物、祝福方程、书籍全卷、敌对物种、道具与成就全量考据设定。"
+  />
+  <meta property="og:type" content="website" />
+  <meta property="og:locale" content="zh_CN" />
+  <meta property="og:title" content="星穹智库 — 崩坏：星穹铁道全量设定集与沉浸式考据馆" />
+  <meta
+    property="og:description"
+    content="全站支持跨库正文深度检索、世界观专有名词浮窗与本地考据线索收集，直连官方最新观测枢数据。"
   />
   <link rel="preconnect" href="https://act-upload.mihoyo.com" crossorigin />
   <link rel="preconnect" href="https://sr.yatta.moe" crossorigin />
   <link rel="modulepreload" href="./js/app.js" />
   <link rel="modulepreload" href="./js/store.js" />
+  <link rel="modulepreload" href="./js/audio.js" />
   <link rel="stylesheet" href="./css/theme.css" />
   <script>
     (function () {
       if (location.protocol === 'file:') return;
-      var valid = { characters: 1, lightcones: 1, relics: 1, curios: 1, books: 1, items: 1 };
+      var valid = {
+        characters: 1, lightcones: 1, relics: 1, curios: 1, books: 1, items: 1,
+        enemies: 1, blessings: 1, events: 1, achievements: 1
+      };
       var raw = (location.hash || '').replace(/^#/, '').split('?')[0].split('/')[0];
       var cat = valid[raw] ? raw : 'characters';
       window.__ASTRAL_PREFETCH__ = {
@@ -92,10 +100,47 @@
             id="global-scope-btn"
             class="scope-toggle"
             aria-pressed="false"
-            title="开启后将在全部六大板块中联合检索"
+            title="开启后将在全部智库板块中联合检索"
           >
             <span class="scope-toggle__diamond" aria-hidden="true">◇</span>
             <span class="scope-toggle__text">全库</span>
+          </button>
+
+          <button
+            type="button"
+            id="deep-search-trigger"
+            class="scope-toggle scope-toggle--gold"
+            title="穿透全库角色故事、语音、遗器与书籍正文深度考据 (Ctrl+K)"
+          >
+            <span class="scope-toggle__diamond" aria-hidden="true">✦</span>
+            <span class="scope-toggle__text">深检</span>
+          </button>
+
+          <button
+            type="button"
+            id="bookmark-drawer-trigger"
+            class="scope-toggle scope-toggle--clue"
+            title="打开本地考据线索板（收藏与个人批注）"
+            aria-label="打开考据线索板"
+          >
+            <span class="scope-toggle__diamond" aria-hidden="true">✦</span>
+            <span class="scope-toggle__text">线索</span>
+            <span class="clue-badge" id="bookmark-count-badge" hidden>0</span>
+          </button>
+
+          <button
+            type="button"
+            id="sfx-toggle-btn"
+            class="scope-toggle scope-toggle--icon"
+            aria-pressed="true"
+            title="开关星铁交互音效"
+            aria-label="开关星铁交互音效"
+          >
+            <svg class="sfx-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <path d="M4 9.5H8L13.5 5V19L8 14.5H4V9.5Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="miter" />
+              <path class="sfx-icon__wave" d="M16.5 8.5C17.8 9.8 17.8 14.2 16.5 15.5M19 6C21.3 8.8 21.3 15.2 19 18" stroke="currentColor" stroke-width="1.6" stroke-linecap="square" />
+              <path class="sfx-icon__mute" d="M4 4L20 20" stroke="currentColor" stroke-width="1.7" />
+            </svg>
           </button>
         </div>
       </div>
@@ -185,11 +230,18 @@
             <span class="stage-back-btn__arrow" aria-hidden="true">‹</span>
             <span>返回智库</span>
           </button>
+          <button type="button" class="stage-prev-archive-btn" id="viewer-prev-archive-btn" hidden aria-label="返回上一档案">
+            <span aria-hidden="true">←</span>
+            <span>返回上一档案</span>
+          </button>
           <span class="stage-topbar__sep" aria-hidden="true"></span>
           <span class="stage-topbar__crumb" id="viewer-crumb"></span>
         </div>
 
         <div class="stage-topbar__btns">
+          <button type="button" class="stage-icon-btn stage-bookmark-btn" id="viewer-bookmark-btn" title="收藏至考据线索板" aria-label="收藏至考据线索板" aria-pressed="false">
+            ◇
+          </button>
           <button type="button" class="stage-icon-btn" id="viewer-prev-btn" title="上一位 (←)" aria-label="上一位">
             ‹
           </button>
@@ -215,6 +267,109 @@
     <button type="button" class="art-lightbox__close" id="lightbox-close-btn" aria-label="退出全屏鉴赏">×</button>
     <img class="art-lightbox__img" id="lightbox-img" alt="" referrerpolicy="no-referrer" />
     <div class="art-lightbox__caption" id="lightbox-caption"></div>
+  </div>
+
+  <!-- =========================================================================
+       跨库全文深度检索控制台（Ctrl/Cmd + K 唤醒，穿透所有故事/语音/典籍分卷）
+       ========================================================================= -->
+  <div
+    class="deep-search-modal"
+    id="deep-search-modal"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="deep-search-title"
+    hidden
+  >
+    <div class="deep-search-backdrop" id="deep-search-backdrop"></div>
+    <div class="deep-search-panel">
+      <header class="deep-search-head">
+        <div class="deep-search-head__eyebrow">
+          <span aria-hidden="true">✦</span>
+          <h2 class="deep-search-head__title" id="deep-search-title">全库正文深度考据检索</h2>
+          <span class="deep-search-head__meta" id="deep-search-meta">穿透角色故事、语音台词、遗器来历与书籍全卷</span>
+        </div>
+        <button type="button" class="stage-icon-btn stage-icon-btn--close" id="deep-search-close" aria-label="关闭深度检索">×</button>
+      </header>
+
+      <div class="deep-search-input-row">
+        <svg class="deep-search-input-row__icon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <circle cx="10.5" cy="10.5" r="6" stroke="currentColor" stroke-width="1.6" />
+          <path d="M15 15L20 20" stroke="currentColor" stroke-width="1.7" />
+        </svg>
+        <input
+          type="search"
+          id="deep-search-input"
+          class="deep-search-input"
+          placeholder="输入关键词直达任意文献段落（如：螺丝咕姆、阿基维利、星核、博识尊）…"
+          autocomplete="off"
+          spellcheck="false"
+        />
+        <button type="button" class="tool-line-btn" id="deep-search-clear" hidden>清空</button>
+      </div>
+
+      <div class="deep-search-tabs" id="deep-search-tabs" role="tablist" aria-label="检索板块筛选"></div>
+
+      <div class="deep-search-results" id="deep-search-results"></div>
+
+      <footer class="deep-search-foot">
+        <span><kbd>Ctrl</kbd> / <kbd>⌘</kbd> <kbd>K</kbd> 随时唤起</span>
+        <span>·</span>
+        <span>点击命中条目直达对应详情舞台与段落</span>
+        <span>·</span>
+        <span><kbd>Esc</kbd> 关闭</span>
+      </footer>
+    </div>
+  </div>
+
+  <!-- 世界观专有名词悬浮微型智库词条卡 -->
+  <div class="glossary-popover" id="glossary-popover" role="tooltip" hidden>
+    <div class="glossary-popover__corner glossary-popover__corner--tl" aria-hidden="true">✦</div>
+    <div class="glossary-popover__corner glossary-popover__corner--br" aria-hidden="true">✦</div>
+    <div class="glossary-popover__head">
+      <div class="glossary-popover__title-wrap">
+        <span class="glossary-popover__term" id="glossary-popover-term"></span>
+        <span class="glossary-popover__badge" id="glossary-popover-badge"></span>
+      </div>
+      <span class="glossary-popover__path" id="glossary-popover-path"></span>
+    </div>
+    <div class="glossary-popover__rule" aria-hidden="true"></div>
+    <p class="glossary-popover__summary" id="glossary-popover-summary"></p>
+    <div class="glossary-popover__foot">
+      <button type="button" class="tool-line-btn tool-line-btn--gold glossary-popover__search-btn" id="glossary-popover-search">
+        ✦ 检索全库相关文献
+      </button>
+    </div>
+  </div>
+
+  <!-- =========================================================================
+       右侧滑出式「考据线索板」抽屉（localStorage 持久化收藏、个人批注与 JSON 备份）
+       ========================================================================= -->
+  <div
+    class="bookmark-drawer"
+    id="bookmark-drawer"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="bookmark-drawer-title"
+    hidden
+  >
+    <div class="bookmark-drawer__backdrop" id="bookmark-drawer-backdrop"></div>
+    <aside class="bookmark-drawer__panel">
+      <header class="bookmark-drawer__head">
+        <div class="bookmark-drawer__title-group">
+          <span class="bookmark-drawer__star" aria-hidden="true">✦</span>
+          <h2 class="bookmark-drawer__title" id="bookmark-drawer-title">考据线索板</h2>
+          <span class="bookmark-drawer__total" id="bookmark-drawer-total">0 条</span>
+        </div>
+        <div class="bookmark-drawer__actions">
+          <button type="button" class="tool-line-btn" id="bookmark-export-btn" title="导出全部收藏与批注为 JSON">导出 JSON</button>
+          <button type="button" class="tool-line-btn" id="bookmark-import-btn" title="从 JSON 备份恢复或合并线索">导入 JSON</button>
+          <input type="file" id="bookmark-import-input" accept="application/json,.json" hidden />
+          <button type="button" class="stage-icon-btn stage-icon-btn--close" id="bookmark-drawer-close" aria-label="关闭线索板">×</button>
+        </div>
+      </header>
+      <div class="bookmark-drawer__tabs" id="bookmark-filter-tabs" role="tablist" aria-label="按板块筛选收藏线索"></div>
+      <div class="bookmark-drawer__list" id="bookmark-list"></div>
+    </aside>
   </div>
 
   <script type="module" src="./js/app.js"></script>

@@ -32,7 +32,7 @@ jobs:
       - name: Assemble static site directory
         run: |
           mkdir -p _site
-          cp index.html .nojekyll _site/
+          cp index.html manifest.json .nojekyll _site/
           cp -r css js data assets _site/
 
       - name: Upload Pages artifact

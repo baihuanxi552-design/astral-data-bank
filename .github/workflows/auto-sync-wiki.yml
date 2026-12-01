@@ -1,19 +1,19 @@
-name: Sync HSR Wiki Data
+name: Auto Sync Astral Data Bank Wiki
 
 on:
+  schedule:
+    # 每周三北京时间 16:00 (UTC 08:00) 定时无人值守同步官方更新
+    - cron: "0 8 * * 3"
   workflow_dispatch:
     inputs:
       mode:
-        description: "数据同步范围"
+        description: "数据同步模式（all 全量扩展板块 / standard 基础板块）"
         required: true
         default: "all"
         type: choice
         options:
           - all
           - standard
-  schedule:
-    # 每周三北京时间 12:00 (UTC 04:00) 定时巡检更新
-    - cron: "0 4 * * 3"
 
 permissions:
   contents: write
@@ -34,7 +34,7 @@ jobs:
         with:
           python-version: "3.12"
 
-      - name: Sync data from official API
+      - name: Sync official data from Mihoyo Wiki
         run: |
           if [ "${{ github.event.inputs.mode || 'all' }}" = "all" ]; then
             python -X utf8 scripts/sync_wiki.py --all
@@ -42,7 +42,14 @@ jobs:
             python -X utf8 scripts/sync_wiki.py
           fi
 
-      - name: Commit updated data files
+      - name: Validate data integrity and minimum counts
+        id: validate_step
+        run: |
+          python -X utf8 scripts/validate_data.py
+          SUMMARY=$(python -X utf8 scripts/validate_data.py --summary)
+          echo "summary=$SUMMARY" >> "$GITHUB_OUTPUT"
+
+      - name: Commit and push updated data
         id: commit_step
         run: |
           git config user.name "github-actions[bot]"
@@ -50,9 +57,9 @@ jobs:
           git add data/ assets/icons/
           if git diff --staged --quiet; then
             echo "changed=false" >> "$GITHUB_OUTPUT"
-            echo "无新增或变更数据，跳过提交。"
+            echo "暂无新角色或新文案变更，跳过提交。"
           else
-            git commit -m "chore(data): 自动同步米游社观测枢官方最新数据"
+            git commit -m "chore(data): 自动同步星穹智库最新数据 (${{ steps.validate_step.outputs.summary }})"
             git push
             echo "changed=true" >> "$GITHUB_OUTPUT"
           fi

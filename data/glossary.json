@@ -1,0 +1,513 @@
+{
+  "meta": {
+    "title": "星穹世界观词典",
+    "count": 56,
+    "updatedAt": "2026-12-01"
+  },
+  "terms": [
+    {
+      "id": "aeon-akivili",
+      "term": "阿基维利",
+      "aliases": ["开拓星神"],
+      "category": "星神",
+      "path": "trailblaze",
+      "pathLabel": "开拓",
+      "summary": "掌管「开拓」命途的星神，诞生于偏远世界裴伽纳。祂驾驶星穹列车驶向宇宙深处、连接万千世界，留下一条条纵贯群星的「银轨」，后于未知的意外中陨落。"
+    },
+    {
+      "id": "aeon-nanook",
+      "term": "纳努克",
+      "aliases": ["毁灭星神"],
+      "category": "星神",
+      "path": "destruction",
+      "pathLabel": "毁灭",
+      "summary": "掌管「毁灭」命途的星神。祂认定宇宙的诞生乃是一种谬误，文明则是无谓攀升的癌症，遂引领反物质军团与七位「绝灭大君」四处散播毁灭的熵增。"
+    },
+    {
+      "id": "aeon-lan",
+      "term": "帝弓司命",
+      "aliases": ["巡猎星神"],
+      "category": "星神",
+      "path": "hunt",
+      "pathLabel": "巡猎",
+      "summary": "即掌管「巡猎」命途的星神「岚」。祂原为仙舟先民，怀抱灭绝建木与孽物之誓而飞升，游弋于宇宙间无休止地狩猎「丰饶」之赐祸与不死孽物。"
+    },
+    {
+      "id": "aeon-nous",
+      "term": "博识尊",
+      "aliases": ["智识星神"],
+      "category": "星神",
+      "path": "erudition",
+      "pathLabel": "智识",
+      "summary": "掌管「智识」命途的星神，原是天才俱乐部初代成员赞达尔建造的星体计算机，后升格为思考宇宙万物终极解答的绝对理性存在。"
+    },
+    {
+      "id": "aeon-xipe",
+      "term": "希佩",
+      "aliases": ["同谐星神"],
+      "category": "星神",
+      "path": "harmony",
+      "pathLabel": "同谐",
+      "summary": "掌管「同谐」命途的千面万相星神，歌颂群体的和睦、包容与一致。祂吞并同化了曾司掌「秩序」的星神太一，是匹诺康尼「家族」共同侍奉的至高存在。"
+    },
+    {
+      "id": "aeon-ix",
+      "term": "IX",
+      "aliases": ["虚无星神"],
+      "category": "星神",
+      "path": "nihility",
+      "pathLabel": "虚无",
+      "summary": "掌管「虚无」命途的星神。祂的存在本身即是一个毫无意愿、只余沉寂黑影的谜团，坚信多元宇宙的本质与终局毫无意义，其阴影行过之处常诞生「自灭者」。"
+    },
+    {
+      "id": "aeon-qlipoth",
+      "term": "克里珀",
+      "aliases": ["琥珀王", "存护星神"],
+      "category": "星神",
+      "path": "preservation",
+      "pathLabel": "存护",
+      "summary": "掌管「存护」命途的古老星神，尊号「琥珀王」。祂在漫长的沉默中挥动巨锤，以光年为尺度筑造隔绝天外大敌「塔伊兹育罗斯」的「亚空晶壁」，其挥锤的间隔被星际和平公司定为「琥珀纪」。"
+    },
+    {
+      "id": "aeon-yaoshi",
+      "term": "药师",
+      "aliases": ["丰饶星神", "寿瘟祸祖"],
+      "category": "星神",
+      "path": "abundance",
+      "pathLabel": "丰饶",
+      "summary": "掌管「丰饶」命途的星神。祂乐于应允众生祈求长生、痊愈与繁盛的夙愿，不拒任何祈祷，却也因赐福不灭的代价屡屡引发失控的「魔阴身」与长生种之祸。"
+    },
+    {
+      "id": "aeon-fuli",
+      "term": "浮黎",
+      "aliases": ["记忆星神"],
+      "category": "星神",
+      "path": "remembrance",
+      "pathLabel": "记忆",
+      "summary": "掌管「记忆」命途的星神。在万物走向毁灭之后，唯有被记录的记忆得以重建宇宙；流光忆庭的忆者们遵照祂的意志剥离肉身，化作模因穿梭于群星间收集珍贵记忆。"
+    },
+    {
+      "id": "aeon-aha",
+      "term": "阿哈",
+      "aliases": ["欢愉星神"],
+      "category": "星神",
+      "path": "elation",
+      "pathLabel": "欢愉",
+      "summary": "掌管「欢愉」命途的星神。祂曾在虚数之树顶端望见宇宙运行的冷酷与无聊，随后迸发出震动星海的大笑。阿哈不设善恶门槛，只追求戏剧性、荒诞与极致的快乐。"
+    },
+    {
+      "id": "aeon-idrila",
+      "term": "伊德莉拉",
+      "aliases": ["纯美星神"],
+      "category": "星神",
+      "path": "beauty",
+      "pathLabel": "纯美",
+      "summary": "掌管「纯美」命途的星神，曾是星海中最令生灵屏息的绝伦之美化身。后来伊德莉拉莫名失踪，纯美骑士团怀抱信念行遍宇宙寻觅圣迹，试图重现祂的容颜。"
+    },
+    {
+      "id": "aeon-tayzzyronth",
+      "term": "塔伊兹育罗斯",
+      "aliases": ["繁育星神", "虫皇"],
+      "category": "星神",
+      "path": "propagation",
+      "pathLabel": "繁育",
+      "summary": "掌管「繁育」命途的星神，诞生自鞘翅目孤绝的最后残存。祂化作遮天蔽日的虫潮与真蛰虫群席卷三分之二个可知宇宙，最终在诸神合力讨伐下被克里珀敲碎琥珀封存。"
+    },
+    {
+      "id": "aeon-oroboros",
+      "term": "奥博洛斯",
+      "aliases": ["贪饕星神"],
+      "category": "星神",
+      "path": "voracity",
+      "pathLabel": "贪饕",
+      "summary": "掌管「贪饕」命途的古代星神，形象如同吞噬星海与世界的无底巨口。祂曾在「蝗灾」之前便频繁吞食万千生灵与星系，之后神秘隐没。"
+    },
+    {
+      "id": "aeon-myth",
+      "term": "迷思",
+      "aliases": ["神秘星神"],
+      "category": "星神",
+      "path": "enigmata",
+      "pathLabel": "神秘",
+      "summary": "掌管「神秘」命途的星神，致力以迷雾遮蔽「智识」过分确定的冷硬真理，维护未来的无限可能性；其追随者包含「虚构史学家」与「谜语人」。"
+    },
+    {
+      "id": "aeon-hooh",
+      "term": "均衡星神",
+      "aliases": [],
+      "category": "星神",
+      "path": "equilibrium",
+      "pathLabel": "均衡",
+      "summary": "即掌管「均衡」命途的星神「互」。祂溶解自身融入宇宙的因果与逻辑之中，默默调停极端势力的偏斜，维系万象对等而稳定的秩序。"
+    },
+    {
+      "id": "aeon-terminus",
+      "term": "末王",
+      "aliases": ["终末星神"],
+      "category": "星神",
+      "path": "finality",
+      "pathLabel": "终末",
+      "summary": "即掌管「终末」命途的星神「终末」。祂于时间轴上逆向而行，从必然到来的宇宙结局向着起源吟诵晦涩而真实的预言。"
+    },
+    {
+      "id": "aeon-long",
+      "term": "不朽星神",
+      "aliases": [],
+      "category": "星神",
+      "path": "permanence",
+      "pathLabel": "不朽",
+      "summary": "即掌管「不朽」命途的远古星神「龙」，亦是仙舟持明族等龙裔血脉的始祖与尊主，在悠久的岁月中神秘消逝或失踪。"
+    },
+    {
+      "id": "aeon-ena",
+      "term": "太一",
+      "aliases": ["秩序星神"],
+      "category": "星神",
+      "path": "order",
+      "pathLabel": "秩序",
+      "summary": "昔日掌管「秩序」命途的古代星神。万物曾依祂精密冷冽的法度与乐律运转，直到更广阔包容的「同谐」星神希佩崛起，「秩序」遂被「同谐」吞并消融。"
+    },
+    {
+      "id": "faction-express",
+      "term": "星穹列车",
+      "aliases": [],
+      "category": "派系",
+      "path": "trailblaze",
+      "pathLabel": "开拓",
+      "summary": "由开拓星神阿基维利亲手打造的传奇星际列车。阿基维利陨落后列车一度搁浅损毁，后经姬子修复重启，搭载新一批「无名客」再度沿着银轨穿梭群星。"
+    },
+    {
+      "id": "faction-nameless",
+      "term": "无名客",
+      "aliases": [],
+      "category": "派系",
+      "path": "trailblaze",
+      "pathLabel": "开拓",
+      "summary": "践行阿基维利「开拓」意志的群星旅人，不问出身与过往，唯以探索未知世界、连接阻绝的星域、排除「星核」灾难为己任。"
+    },
+    {
+      "id": "faction-stellaron-hunters",
+      "term": "星核猎手",
+      "aliases": [],
+      "category": "派系",
+      "path": "finality",
+      "pathLabel": "终末",
+      "summary": "由「命运的奴隶」艾利欧集结的神秘通缉组织，成员包括卡芙卡、刃、银狼、萨姆等。他们依照艾利欧预见的剧本潜行于各星域回收与操纵星核，以换取抵御毁灭的未来。"
+    },
+    {
+      "id": "faction-ipc",
+      "term": "星际和平公司",
+      "aliases": ["IPC"],
+      "category": "派系",
+      "path": "preservation",
+      "pathLabel": "存护",
+      "summary": "宇宙规模最大的商业与政治巨擘，自号「克里珀的后援物流」，依托通用货币「信用点」与跨星系贸易网络控制无数星域，旗下「战略投资部」的十位核心合称「石心十人」。"
+    },
+    {
+      "id": "faction-genius-society",
+      "term": "天才俱乐部",
+      "aliases": [],
+      "category": "派系",
+      "path": "erudition",
+      "pathLabel": "智识",
+      "summary": "仅凭智识星神「博识尊」亲自投下瞥视才得以加入的顶尖学者联盟。从第1席赞达尔到第83席黑塔、第76席螺丝咕姆，每位成员皆以奇谲的孤高智慧推进着宇宙知识的边界。"
+    },
+    {
+      "id": "faction-intelligentsia",
+      "term": "博识学会",
+      "aliases": [],
+      "category": "派系",
+      "path": "erudition",
+      "pathLabel": "智识",
+      "summary": "受星际和平公司大力资助的庞大学术与科研共同体，主张知识应当共享、传授与实证，汇聚了除极少数「天才」外最广泛的一流学派与学者。"
+    },
+    {
+      "id": "faction-garden",
+      "term": "流光忆庭",
+      "aliases": ["忆者"],
+      "category": "派系",
+      "path": "remembrance",
+      "pathLabel": "记忆",
+      "summary": "侍奉记忆星神浮黎的神秘组织。其中的「忆者」主动抛弃血肉躯壳，以纯然模因之姿游走寰宇收集「忆泡」与珍稀记忆，期盼藉此在宇宙终结后重建世界。"
+    },
+    {
+      "id": "faction-xianzhou",
+      "term": "仙舟联盟",
+      "aliases": [],
+      "category": "派系",
+      "path": "hunt",
+      "pathLabel": "巡猎",
+      "summary": "由九艘行星级巨舰组成、现存六艘的宇宙流浪文明联邦（如罗浮、曜青、朱明、玉阙等）。历尽「寿瘟」苦果后立誓跟随「帝弓司命」，以「十王司」与「云骑军」肃清丰饶孽物。"
+    },
+    {
+      "id": "faction-masked-fools",
+      "term": "假面愚者",
+      "aliases": [],
+      "category": "派系",
+      "path": "elation",
+      "pathLabel": "欢愉",
+      "summary": "狂热追随欢愉星神阿哈的派系。他们没有固定信条与道德束缚，习惯藏身于戏谑的面具与舞台之后，以无拘无束的玩笑和恶作剧扰动秩序、嘲弄严肃。"
+    },
+    {
+      "id": "faction-history-fictionologists",
+      "term": "虚构史学家",
+      "aliases": [],
+      "category": "派系",
+      "path": "enigmata",
+      "pathLabel": "神秘",
+      "summary": "侍奉神秘星神「迷思」的学者团体，认为确定不变的「历史」会令未来走向板结。他们暗中篡改星际文献、编造巧夺天工的伪史，借以留住未知的可能性。"
+    },
+    {
+      "id": "faction-antimatter",
+      "term": "反物质军团",
+      "aliases": [],
+      "category": "派系",
+      "path": "destruction",
+      "pathLabel": "毁灭",
+      "summary": "直属毁灭星神纳努克的星际破坏兵团，由虚卒、末日兽及「绝灭大君」统率，在全宇宙范围将星辰与文明化作反物质灰烬。"
+    },
+    {
+      "id": "faction-lord-ravager",
+      "term": "绝灭大君",
+      "aliases": [],
+      "category": "派系",
+      "path": "destruction",
+      "pathLabel": "毁灭",
+      "summary": "直属于纳努克的七位毁灭令使之统称（如幻胧、焚风、星啸等），每位大君分别以独特的方式践踏不同的星神命途，将整个星系推向灭顶终焉。"
+    },
+    {
+      "id": "faction-galaxy-rangers",
+      "term": "巡海游侠",
+      "aliases": [],
+      "category": "派系",
+      "path": "hunt",
+      "pathLabel": "巡猎",
+      "summary": "群星间奉行「巡猎」理念的义侠松散联盟，崇尚孤身行侠与以暴制暴，曾联合各路高手刺杀绝灭大君「诛罗」，在正统秩序鞭长莫及处秉持正义。"
+    },
+    {
+      "id": "faction-beauty-knights",
+      "term": "纯美骑士团",
+      "aliases": [],
+      "category": "派系",
+      "path": "beauty",
+      "pathLabel": "纯美",
+      "summary": "坚信「伊德莉拉」仍存在于宇宙某处的流浪骑士团。他们以严格、古典且近乎执拗的骑士道恪守风雅与公义，四海传唱纯美的威名。"
+    },
+    {
+      "id": "faction-family",
+      "term": "橡木家系",
+      "aliases": ["鸢尾花家系", "猎犬家系", "苜蓿草家系", "夜莺家系"],
+      "category": "派系",
+      "path": "harmony",
+      "pathLabel": "同谐",
+      "summary": "匹诺康尼「家族」的核心五大支脉之一，侍奉同谐星神希佩，接掌这颗曾为流放之地的美梦星球并维系「谐乐大典」的永恒盛景。"
+    },
+    {
+      "id": "faction-self-annihilators",
+      "term": "自灭者",
+      "aliases": [],
+      "category": "派系",
+      "path": "nihility",
+      "pathLabel": "虚无",
+      "summary": "不慎踏入「虚无」星神IX阴影却侥幸保有神智的存在。虚无的浸染不断抹除他们的感官、记忆与存在痕迹，唯有极少数强者得以将这一绝望化为刃锋。"
+    },
+    {
+      "id": "faction-chaos-doctors",
+      "term": "混沌医师",
+      "aliases": [],
+      "category": "派系",
+      "path": "nihility",
+      "pathLabel": "虚无",
+      "summary": "悲悯并试图疗愈所有受「虚无」侵蚀之生命的存在。他们走入黑暗拯救迷失者，却又常在不知不觉中一步步接近自灭的边界。"
+    },
+    {
+      "id": "faction-cremators",
+      "term": "焚化工",
+      "aliases": [],
+      "category": "派系",
+      "path": "remembrance",
+      "pathLabel": "记忆",
+      "summary": "流光忆庭内部的异端派系。与尽量保全一切忆泡的传统忆者不同，焚化工自诩挑选「最珍贵」的回忆，擅自焚毁在他们看来平庸或冗余的他人记忆。"
+    },
+    {
+      "id": "faction-ten-lords",
+      "term": "十王司",
+      "aliases": [],
+      "category": "派系",
+      "path": "hunt",
+      "pathLabel": "巡猎",
+      "summary": "仙舟内部直属高层统御的幽冥执法与生死管控机构，由「判官」与「冥差」构成，掌管「魔阴身」发作记录、幽囚狱羁押与长生者寿命终局。"
+    },
+    {
+      "id": "faction-cloud-knights",
+      "term": "云骑军",
+      "aliases": [],
+      "category": "派系",
+      "path": "hunt",
+      "pathLabel": "巡猎",
+      "summary": "仙舟联盟的正规精锐武装力量，受各座仙舟将军（如神策将军景元）统帅，千百年来镇守神霄玉庭、迎战「丰饶民」与星外巨变。"
+    },
+    {
+      "id": "concept-stellaron",
+      "term": "星核",
+      "aliases": ["万界之癌"],
+      "category": "核心概念",
+      "path": "",
+      "pathLabel": "宇宙异象",
+      "summary": "俗称「万界之癌」的神秘奇物。它在宇宙各地响应当地人的炽烈渴望而骤然落定，虽看似能应许奇迹，实则不断污染现实、割裂银轨并催生空间「裂界」灾厄。"
+    },
+    {
+      "id": "concept-path",
+      "term": "命途",
+      "aliases": [],
+      "category": "核心概念",
+      "path": "",
+      "pathLabel": "法则体系",
+      "summary": "由某位星神极致的哲学理念所凝固而成的虚数能量回响通道。当凡人极端的意志与之契合，便可能成为「命途行者」，自深邃星海汲取超凡伟力。"
+    },
+    {
+      "id": "concept-emanator",
+      "term": "令使",
+      "aliases": [],
+      "category": "核心概念",
+      "path": "",
+      "pathLabel": "法则体系",
+      "summary": "获星神亲自垂青并直接向其开放命途权柄的极少数凡俗存在，举手投足间所调动的力量远超寻常命途行者，是一众顶级阵营的支柱与化身。"
+    },
+    {
+      "id": "concept-amber-era",
+      "term": "琥珀纪",
+      "aliases": [],
+      "category": "核心概念",
+      "path": "preservation",
+      "pathLabel": "存护",
+      "summary": "由星际和平公司确立的全宇宙通用纪年单位，以克里珀每次挥落巨锤打造晶壁之间的沉默期为一纪；每个琥珀纪时长并不固定，约在七十至二百余星历年之间。"
+    },
+    {
+      "id": "concept-sim-universe",
+      "term": "模拟宇宙",
+      "aliases": [],
+      "category": "核心概念",
+      "path": "erudition",
+      "pathLabel": "智识",
+      "summary": "由黑塔联合阮•梅、螺丝咕姆、斯蒂芬等天才俱乐部成员构建的大型虚构演算系统，旨在借算力复现诸位星神的「模拟存在」，从第一视角窥破命途与宇宙的隐秘。"
+    },
+    {
+      "id": "concept-div-universe",
+      "term": "差分宇宙",
+      "aliases": [],
+      "category": "核心概念",
+      "path": "erudition",
+      "pathLabel": "智识",
+      "summary": "螺丝咕姆主导升级的独立分支演算模块。差分宇宙将演算焦点转向「人间」尘世与诸般凡人派系故事，藉「方程」「临界回响」与「金血祝颂」映射复杂的寰宇百态。"
+    },
+    {
+      "id": "concept-star-rail",
+      "term": "银轨",
+      "aliases": ["星轨"],
+      "category": "核心概念",
+      "path": "trailblaze",
+      "pathLabel": "开拓",
+      "summary": "昔日阿基维利驾车驰骋群星留下的「开拓」空间航道。宇宙间千百颗星球借由「界域定锚」接入银轨彼此往来，惟有星核剧烈污染方才阻断其通行。"
+    },
+    {
+      "id": "concept-imaginary-tree",
+      "term": "虚数之树",
+      "aliases": [],
+      "category": "核心概念",
+      "path": "",
+      "pathLabel": "宇宙本源",
+      "summary": "阐释寰宇空间架构的高维宇宙学假说。宇宙并非孤立的平面，而是一株枝叶繁茂、彼此并行又分叉生长的庞大树冠，每个稳定世界皆栖于其中某一片叶片之上。"
+    },
+    {
+      "id": "concept-sea-of-quanta",
+      "term": "量子之海",
+      "aliases": [],
+      "category": "核心概念",
+      "path": "",
+      "pathLabel": "宇宙本源",
+      "summary": "承托并冲刷虚数之树枝桠的无序深空介质，充满了不确定性的坍缩、世界泡的生灭以及不可测度的混沌潮汐。"
+    },
+    {
+      "id": "concept-memoria",
+      "term": "忆质",
+      "aliases": [],
+      "category": "核心概念",
+      "path": "remembrance",
+      "pathLabel": "记忆",
+      "summary": "蕴含过往情感、回忆与意识片段的超物质虚数介质，既是「忆泡」与梦境世界「阿斯德纳」得以稳固塑形的基石，也决定了梦中一切奇观的边界。"
+    },
+    {
+      "id": "concept-memory-bubble",
+      "term": "忆泡",
+      "aliases": [],
+      "category": "核心概念",
+      "path": "remembrance",
+      "pathLabel": "记忆",
+      "summary": "流光忆庭用于储存完整感官与情绪经历的记忆结晶。触摸经过加工的忆泡，观测者便能如临其境般重演他人人生中某一瞬间的喜怒悲欢。"
+    },
+    {
+      "id": "world-herta-station",
+      "term": "黑塔空间站",
+      "aliases": [],
+      "category": "星域",
+      "path": "erudition",
+      "pathLabel": "智识",
+      "summary": "停泊于湛蓝星近地轨道、属于天才俱乐部第83席黑塔的星舰级科研殿堂。内藏无尽从寰宇搜集的危险「奇物」，亦是星穹列车再度出发前的起点。"
+    },
+    {
+      "id": "world-jarilo",
+      "term": "雅利洛-VI",
+      "aliases": [],
+      "category": "星域",
+      "path": "preservation",
+      "pathLabel": "存护",
+      "summary": "曾被星核坠落触发漫长「寒潮」的冰雪世界。绝境之余唯有最后一座存护之城得以残存，并在列车组协助下结束了七百年的孤立隔绝。"
+    },
+    {
+      "id": "world-belobog",
+      "term": "贝洛伯格",
+      "aliases": [],
+      "category": "星域",
+      "path": "preservation",
+      "pathLabel": "存护",
+      "summary": "雅利洛-VI地表仅存的人类壁垒之都，由克里珀忠实信徒建立的「存护之城」。分为阳光倾洒的上层行政区与在矿脉深处坚守百年的下层区。"
+    },
+    {
+      "id": "world-penacony",
+      "term": "匹诺康尼",
+      "aliases": ["盛会之星"],
+      "category": "星域",
+      "path": "harmony",
+      "pathLabel": "同谐",
+      "summary": "坐落于阿斯德纳星系的奢华「盛会之星」。昔日星际和平公司曾设此为边缘流放狱星，后在「家族」接管并重塑庞大「梦境」后蜕变为不眠不休的寰宇娱乐之都。"
+    },
+    {
+      "id": "world-amphoreus",
+      "term": "翁法罗斯",
+      "aliases": ["永恒之地"],
+      "category": "星域",
+      "path": "",
+      "pathLabel": "神秘星域",
+      "summary": "掩映于流光忆庭迷镜彼端、极少为人所知的孤绝世界「永恒之地」。由「黄金裔」代行诸般神明泰坦的「火种」权柄，守护奥赫玛等城邦迎战漫长黑潮与再创世宿命。"
+    },
+    {
+      "id": "world-luofu",
+      "term": "罗浮",
+      "aliases": ["仙舟罗浮"],
+      "category": "星域",
+      "path": "hunt",
+      "pathLabel": "巡猎",
+      "summary": "仙舟联盟六座巨大星舰城邦中最繁华包容的一艘，商业名港星槎海、建木遗迹丹鼎司、太卜司与神策府皆立于此，常迎往来万国商客。"
+    },
+    {
+      "id": "concept-fragmentum",
+      "term": "裂界",
+      "aliases": [],
+      "category": "核心概念",
+      "path": "",
+      "pathLabel": "宇宙异象",
+      "summary": "星核污染现实世界引发的空间畸变侵蚀现象。裂界会无止境地复制、扭曲曾经的建筑与人类记忆残影，从中滋生游荡的「裂界造物」魔物。"
+    }
+  ]
+}

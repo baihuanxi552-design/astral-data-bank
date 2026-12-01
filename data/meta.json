@@ -1,11 +1,13 @@
 {
   "source": "米游社·星穹铁道观测枢官方实时 API",
   "iconSource": "sr.yatta.moe 官方原版 UI 透明图标",
-  "updatedAt": "2026-12-01 15:28:39",
+  "updatedAt": "2026-12-01 19:46:35",
   "mode": "all",
   "shardedCategories": [
     "characters",
-    "books"
+    "books",
+    "enemies",
+    "events"
   ],
   "counts": {
     "characters": {
@@ -37,6 +39,26 @@
       "title": "道具",
       "synced": 1499,
       "totalAvailable": 1499
+    },
+    "enemies": {
+      "title": "敌对物种",
+      "synced": 231,
+      "totalAvailable": 231
+    },
+    "blessings": {
+      "title": "祝福方程",
+      "synced": 693,
+      "totalAvailable": 693
+    },
+    "events": {
+      "title": "模拟事件",
+      "synced": 121,
+      "totalAvailable": 121
+    },
+    "achievements": {
+      "title": "成就",
+      "synced": 682,
+      "totalAvailable": 682
     }
   },
   "latestCharacters": [
@@ -50,5 +72,11 @@
     "丹恒•饮月",
     "景元",
     "真珠"
-  ]
+  ],
+  "searchShards": [
+    "./data/search/characters.json",
+    "./data/search/books.json",
+    "./data/search/archives.json"
+  ],
+  "searchDocCount": 12823
 }
