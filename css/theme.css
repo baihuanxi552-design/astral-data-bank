@@ -6540,6 +6540,145 @@ mark.search-hit {
   .gallery-card__title {
     font-size: 17.5px;
   }
+
+  /* 二级全屏舞台 & 三级阅读终端与弹层 (1680px+) */
+  .stage-topbar {
+    padding: 16px 32px;
+  }
+
+  .stage-back-btn,
+  .stage-prev-archive-btn {
+    height: 38px;
+    padding: 0 15px;
+    font-size: 14.5px;
+  }
+
+  .stage-topbar__crumb {
+    font-size: 14.5px;
+  }
+
+  .stage-icon-btn {
+    width: 40px;
+    height: 40px;
+    font-size: 20px;
+  }
+
+  .stage-body {
+    grid-template-columns: 204px minmax(0, 1fr) clamp(580px, 42vw, 820px);
+  }
+
+  .stage-body--single-tab {
+    grid-template-columns: minmax(0, 1fr) clamp(620px, 44vw, 880px);
+  }
+
+  .rail-item {
+    height: 58px;
+    font-size: 15.5px;
+  }
+
+  .rail-item__mark {
+    font-size: 12.5px;
+  }
+
+  .hero-switch-btn,
+  .hero-zoom-btn,
+  .quick-voice-btn {
+    height: 34px;
+    padding: 0 14px;
+    font-size: 13.5px;
+  }
+
+  .stage-hero__title {
+    font-size: clamp(34px, 3vw, 48px);
+  }
+
+  .stage-hero__meta {
+    font-size: 14.5px;
+  }
+
+  .lc-holo-card {
+    width: clamp(340px, 24vw, 440px);
+  }
+
+  .relic-core-display {
+    width: clamp(270px, 33vh, 344px);
+    height: clamp(270px, 33vh, 344px);
+  }
+
+  .curio-chamber__core,
+  .item-pedestal-stage__core,
+  .blessing-stage-orbit__core {
+    width: clamp(300px, 37vh, 384px);
+    height: clamp(300px, 37vh, 384px);
+  }
+
+  .stage-curtain__header {
+    padding-top: 74px;
+  }
+
+  .stage-curtain__heading {
+    font-size: 21px;
+  }
+
+  .art-heading__title {
+    font-size: 17.5px;
+  }
+
+  .art-heading__meta {
+    font-size: 13px;
+  }
+
+  .reader-prose {
+    font-size: 16.5px;
+    line-height: 1.88;
+  }
+
+  .reader-prose--serif {
+    font-size: 17.5px;
+  }
+
+  .voice-row__title {
+    font-size: 17px;
+  }
+
+  .inline-bookmark-btn,
+  .voice-play-btn,
+  .tool-line-btn {
+    font-size: 13.5px;
+    padding: 6px 13px;
+  }
+
+  .meta-cell__k {
+    font-size: 13px;
+  }
+
+  .meta-cell__v {
+    font-size: 15.5px;
+  }
+
+  .stage-body--book {
+    grid-template-columns: 296px minmax(0, 1fr);
+  }
+
+  .book-rail {
+    padding-top: 82px;
+  }
+
+  .book-rail-item {
+    font-size: 14.5px;
+  }
+
+  .book-article {
+    max-width: 860px;
+  }
+
+  .deep-search-panel {
+    width: min(920px, 92vw);
+  }
+
+  .bookmark-drawer__panel {
+    width: 500px;
+  }
 }
 
 @media (min-width: 2100px) {
@@ -6633,6 +6772,203 @@ mark.search-hit {
 
   .gallery-card__title {
     font-size: 19px;
+  }
+
+  /* 二级全屏舞台 & 三级阅读终端与弹层 (2100px+ / 2.5K+) */
+  .stage-topbar {
+    padding: 20px 40px;
+  }
+
+  .stage-back-btn,
+  .stage-prev-archive-btn {
+    height: 44px;
+    padding: 0 18px;
+    font-size: 16px;
+  }
+
+  .stage-topbar__crumb {
+    font-size: 16px;
+  }
+
+  .stage-icon-btn {
+    width: 46px;
+    height: 46px;
+    font-size: 22px;
+  }
+
+  .stage-body {
+    grid-template-columns: 240px minmax(0, 1fr) clamp(720px, 42vw, 980px);
+  }
+
+  .stage-body--single-tab {
+    grid-template-columns: minmax(0, 1fr) clamp(780px, 45vw, 1060px);
+  }
+
+  .rail-item {
+    height: 64px;
+    font-size: 17px;
+  }
+
+  .rail-item__mark {
+    font-size: 14px;
+  }
+
+  .hero-switch-btn,
+  .hero-zoom-btn,
+  .quick-voice-btn {
+    height: 38px;
+    padding: 0 15px;
+    font-size: 14.5px;
+  }
+
+  .stage-hero__title {
+    font-size: clamp(42px, 3.2vw, 56px);
+  }
+
+  .stage-hero__meta {
+    font-size: 16px;
+  }
+
+  .lc-holo-card {
+    width: clamp(420px, 23vw, 540px);
+  }
+
+  .relic-core-display {
+    width: clamp(310px, 34vh, 396px);
+    height: clamp(310px, 34vh, 396px);
+  }
+
+  .curio-chamber__core,
+  .item-pedestal-stage__core,
+  .blessing-stage-orbit__core {
+    width: clamp(340px, 38vh, 440px);
+    height: clamp(340px, 38vh, 440px);
+  }
+
+  .stage-curtain__header {
+    padding-top: 84px;
+  }
+
+  .stage-curtain__heading {
+    font-size: 24px;
+  }
+
+  .art-heading__title {
+    font-size: 19.5px;
+  }
+
+  .art-heading__meta {
+    font-size: 14.5px;
+  }
+
+  .reader-prose {
+    font-size: 18.5px;
+    line-height: 1.92;
+  }
+
+  .reader-prose--serif {
+    font-size: 19.5px;
+  }
+
+  .voice-row__title {
+    font-size: 19px;
+  }
+
+  .inline-bookmark-btn,
+  .voice-play-btn,
+  .tool-line-btn {
+    font-size: 14.5px;
+    padding: 7px 15px;
+  }
+
+  .meta-cell__k {
+    font-size: 14px;
+  }
+
+  .meta-cell__v {
+    font-size: 17px;
+  }
+
+  .related-char-card__avatar {
+    width: 54px;
+    height: 54px;
+  }
+
+  .related-char-card__name {
+    font-size: 16px;
+  }
+
+  .related-char-card__meta {
+    font-size: 13px;
+  }
+
+  .stage-body--book {
+    grid-template-columns: 340px minmax(0, 1fr);
+  }
+
+  .book-rail {
+    padding-top: 90px;
+  }
+
+  .book-rail-item {
+    font-size: 16px;
+  }
+
+  .book-article {
+    max-width: 980px;
+  }
+
+  .book-article__title {
+    font-size: 34px;
+  }
+
+  .book-article__prose {
+    font-size: calc(var(--reader-font-size) + 2px);
+  }
+
+  .deep-search-panel {
+    width: min(1080px, 90vw);
+  }
+
+  .deep-search-input {
+    font-size: 18px;
+  }
+
+  .deep-hit-item__name {
+    font-size: 17px;
+  }
+
+  .deep-hit-item__snippet {
+    font-size: 15px;
+  }
+
+  .bookmark-drawer__panel {
+    width: 560px;
+  }
+
+  .bookmark-drawer__title {
+    font-size: 20px;
+  }
+
+  .bookmark-card__title {
+    font-size: 18px;
+  }
+
+  .bookmark-card__excerpt,
+  .bookmark-card__note {
+    font-size: 14.5px;
+  }
+
+  .glossary-popover {
+    width: 380px;
+  }
+
+  .glossary-popover__term {
+    font-size: 18px;
+  }
+
+  .glossary-popover__summary {
+    font-size: 15px;
   }
 }
 
