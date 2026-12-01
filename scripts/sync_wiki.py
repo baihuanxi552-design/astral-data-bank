@@ -1327,6 +1327,12 @@ def split_character_record(char_rec: dict) -> tuple[dict, dict]:
     has_anims = any(ent.get("demoAnim") for s in skills for ent in (s.get("entries") or []))
     cid_str = char_rec["id"]
 
+    card_img = char_rec.get("cardImage", "")
+    fallback_card_img = char_rec.get("fallbackCardImage", "")
+    avatar_icon = char_rec.get("avatarIcon", "")
+    full_summary = char_rec.get("summary", "")
+    short_summary = (full_summary[:119] + "…") if len(full_summary) > 120 else full_summary
+
     summary_obj = {
         "id": cid_str,
         "contentId": char_rec.get("contentId"),
@@ -1344,12 +1350,12 @@ def split_character_record(char_rec: dict) -> tuple[dict, dict]:
         "releaseDate": char_rec.get("releaseDate", ""),
         "isEnhanced": bool(char_rec.get("isEnhanced")),
         "isPurePortrait": bool(char_rec.get("isPurePortrait")),
-        "cardImage": char_rec.get("cardImage", ""),
-        "fallbackCardImage": char_rec.get("fallbackCardImage", ""),
+        "cardImage": card_img,
+        "fallbackCardImage": "" if fallback_card_img == card_img else fallback_card_img,
         "figureImage": char_rec.get("figureImage", ""),
-        "avatarIcon": char_rec.get("avatarIcon", ""),
+        "avatarIcon": "" if avatar_icon == card_img else avatar_icon,
         "cv": char_rec.get("cv") or {},
-        "summary": char_rec.get("summary", ""),
+        "summary": short_summary,
         "detailUrl": f"./data/details/characters/{cid_str}.json",
         "hasSkills": bool(skills),
         "hasEidolons": bool(eidolons),

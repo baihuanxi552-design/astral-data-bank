@@ -247,11 +247,26 @@ export class DataBankStore {
     const cfg = this.getCategoryConfig(categoryId);
     const task = (async () => {
       try {
-        const payload = await fetchJsonWithRetry(cfg.dataUrl, {
-          retries: 3,
-          timeoutMs: 18000,
-          forceReload,
-        });
+        let payload = null;
+        if (!forceReload && window.__ASTRAL_PREFETCH__ && window.__ASTRAL_PREFETCH__.categoryId === categoryId) {
+          const prefetchedPromise = window.__ASTRAL_PREFETCH__.promise;
+          window.__ASTRAL_PREFETCH__ = null;
+          try {
+            const preData = await prefetchedPromise;
+            if (preData && Array.isArray(preData.items)) {
+              payload = preData;
+            }
+          } catch {
+            // 预拉失败时自动回退至带退避重试的正式拉取通道
+          }
+        }
+        if (!payload) {
+          payload = await fetchJsonWithRetry(cfg.dataUrl, {
+            retries: 3,
+            timeoutMs: 18000,
+            forceReload,
+          });
+        }
         const rawItems = Array.isArray(payload.items) ? payload.items : [];
         const items = rawItems.map((it) => {
           const entry = {

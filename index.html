@@ -15,13 +15,25 @@
     name="description"
     content="星穹智库：收录《崩坏：星穹铁道》官方角色档案、光锥图鉴、遗器考据、模拟宇宙奇物、书籍阅读物与消耗品任务道具。"
   />
-  <link
-    rel="stylesheet"
-    href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;600;700&family=Noto+Serif+SC:wght@500;600;700&display=swap"
-    media="print"
-    onload="this.media='all'"
-  />
+  <link rel="preconnect" href="https://act-upload.mihoyo.com" crossorigin />
+  <link rel="preconnect" href="https://sr.yatta.moe" crossorigin />
+  <link rel="modulepreload" href="./js/app.js" />
+  <link rel="modulepreload" href="./js/store.js" />
   <link rel="stylesheet" href="./css/theme.css" />
+  <script>
+    (function () {
+      if (location.protocol === 'file:') return;
+      var valid = { characters: 1, lightcones: 1, relics: 1, curios: 1, books: 1, items: 1 };
+      var raw = (location.hash || '').replace(/^#/, '').split('?')[0].split('/')[0];
+      var cat = valid[raw] ? raw : 'characters';
+      window.__ASTRAL_PREFETCH__ = {
+        categoryId: cat,
+        promise: fetch('./data/' + cat + '.json', { cache: 'default' })
+          .then(function (r) { return r.ok ? r.json() : null; })
+          .catch(function () { return null; })
+      };
+    })();
+  </script>
 </head>
 <body>
   <!-- 深空星海背景层（通透星云光晕 + 极细星尘微光 + 斜向星轨弧线） -->
@@ -91,8 +103,21 @@
 
     <!-- 典藏陈列馆画廊主舞台 -->
     <main class="gallery-stage">
-      <!-- 去重轻量化筛选条（直接悬浮在星海背景之上，无外框包裹） -->
+      <!-- 去重轻量化筛选条（桌面端直铺悬浮，移动端折叠收纳不占首屏空间） -->
       <section class="filter-ribbon" id="filter-ribbon" aria-label="筛选与排序">
+        <div class="filter-ribbon__mobile-head">
+          <button
+            type="button"
+            class="mobile-filter-toggle"
+            id="mobile-filter-toggle"
+            aria-expanded="false"
+            aria-controls="filter-groups"
+          >
+            <span class="mobile-filter-toggle__diamond" aria-hidden="true">◇</span>
+            <span id="mobile-filter-label">筛选</span>
+          </button>
+          <button type="button" class="mobile-filter-clear" id="mobile-filter-clear" hidden>清空</button>
+        </div>
         <div class="filter-ribbon__groups" id="filter-groups"></div>
         <div class="filter-ribbon__right">
           <span class="ribbon-count" id="result-count"></span>

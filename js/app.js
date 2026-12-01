@@ -3,8 +3,67 @@
  */
 import { DataBankStore, getPathMeta, getElementMeta } from './store.js';
 
-const PAGE_SIZE = 48;
+const APPEND_PAGE_SIZE = 24;
 const store = new DataBankStore();
+const OSS_IMAGE_HOSTS = new Set(['act-upload.mihoyo.com', 'uploadstatic.mihoyo.com']);
+
+function getInitialPageSize() {
+  return window.innerWidth <= 640 ? 16 : 24;
+}
+
+/** 针对米游社 OSS 图床自动拼接缩放与 WebP 转码参数（动图 .gif 原样跳过，保留原图清晰度用于全屏灯箱） */
+function optimizeImageUrl(url, preset = 'card-portrait') {
+  if (!url || typeof url !== 'string' || !/^https?:\/\//i.test(url)) return url || '';
+  if (url.includes('x-oss-process=')) return url;
+  try {
+    const parsed = new URL(url);
+    if (!OSS_IMAGE_HOSTS.has(parsed.hostname)) return url;
+    if (parsed.pathname.toLowerCase().endsWith('.gif')) return url;
+
+    const isMobile = window.innerWidth <= 640;
+    let width = 480;
+    let quality = 82;
+
+    switch (preset) {
+      case 'card-portrait':
+        width = isMobile ? 360 : 480;
+        quality = isMobile ? 80 : 82;
+        break;
+      case 'card-square':
+        width = 240;
+        quality = 80;
+        break;
+      case 'hero':
+        width = isMobile ? 720 : 1200;
+        quality = isMobile ? 84 : 86;
+        break;
+      case 'backdrop':
+        width = 240;
+        quality = 60;
+        break;
+      case 'eidolon-stage':
+        width = isMobile ? 480 : 640;
+        quality = isMobile ? 84 : 86;
+        break;
+      case 'icon':
+        width = 128;
+        quality = 80;
+        break;
+      case 'video-cover':
+        width = 540;
+        quality = 80;
+        break;
+      default:
+        width = 480;
+        quality = 82;
+    }
+
+    const sep = url.includes('?') ? '&' : '?';
+    return `${url}${sep}x-oss-process=image/resize,w_${width}/format,webp/quality,q_${quality}`;
+  } catch {
+    return url;
+  }
+}
 
 const ELEMENT_THEMES = new Set(['quantum', 'imaginary', 'fire', 'ice', 'lightning', 'wind', 'physical']);
 
@@ -26,6 +85,7 @@ const state = {
   categoryReqSeq: 0,
   viewerReqSeq: 0,
   filters: {},
+  mobileFilterOpen: false,
   keyword: '',
   sort: 'default',
   globalScope: false,
@@ -61,6 +121,10 @@ const dom = {
   searchKbdHint: document.getElementById('search-kbd-hint'),
   globalScopeBtn: document.getElementById('global-scope-btn'),
 
+  filterRibbon: document.getElementById('filter-ribbon'),
+  mobileFilterToggle: document.getElementById('mobile-filter-toggle'),
+  mobileFilterLabel: document.getElementById('mobile-filter-label'),
+  mobileFilterClear: document.getElementById('mobile-filter-clear'),
   filterGroups: document.getElementById('filter-groups'),
   resultCount: document.getElementById('result-count'),
   sortSelect: document.getElementById('sort-select'),
@@ -368,6 +432,25 @@ function renderNavTabs() {
   dom.navTabs.replaceChildren(frag);
 }
 
+function syncMobileFilterUI() {
+  if (!dom.filterRibbon) return;
+  const hasGroups = dom.filterGroups && dom.filterGroups.children.length > 0;
+  const activeCount = Object.keys(state.filters).length;
+
+  dom.filterRibbon.classList.toggle('is-expanded', state.mobileFilterOpen && hasGroups);
+  if (dom.mobileFilterToggle) {
+    dom.mobileFilterToggle.hidden = !hasGroups;
+    dom.mobileFilterToggle.setAttribute('aria-expanded', String(state.mobileFilterOpen && hasGroups));
+    dom.mobileFilterToggle.classList.toggle('has-active', activeCount > 0);
+  }
+  if (dom.mobileFilterLabel) {
+    dom.mobileFilterLabel.textContent = activeCount > 0 ? `筛选 (${activeCount})` : '筛选';
+  }
+  if (dom.mobileFilterClear) {
+    dom.mobileFilterClear.hidden = !hasGroups || activeCount === 0;
+  }
+}
+
 function renderFilterRibbon() {
   const groups = store.getFilterGroups(state.categoryId);
   const frag = document.createDocumentFragment();
@@ -403,10 +486,11 @@ function renderFilterRibbon() {
   }
 
   dom.filterGroups.replaceChildren(frag);
+  syncMobileFilterUI();
 }
 
 /** 创建典藏画廊卡片（单侧 45° 斜切 + 金属光刃 + 名称上方星芒细线） */
-function createGalleryCardElement(item) {
+function createGalleryCardElement(item, indexInList = 0) {
   const cat = item._categoryId || state.categoryId;
   const isSquare = item._cardShape === 'square' || (cat !== 'characters' && cat !== 'lightcones');
   const isPureChar = cat === 'characters' && item.isPurePortrait;
@@ -449,15 +533,17 @@ function createGalleryCardElement(item) {
     ? `<span class="gallery-card__sector-tag">${escapeHtml(item._categoryTitle)}</span>`
     : '';
 
-  const imgSrc = item.cardImage || item.figureImage || item.avatarIcon || '';
-  const fallbackSrc = item.fallbackCardImage || item.figureImage || item.avatarIcon || '';
+  const rawImg = item.cardImage || item.figureImage || item.avatarIcon || '';
+  const rawFallback = item.fallbackCardImage || item.figureImage || item.avatarIcon || '';
+  const optImg = optimizeImageUrl(rawImg, isSquare ? 'card-square' : 'card-portrait');
+  const isPriority = indexInList < 6;
 
   card.innerHTML = `
     <span class="gallery-card__bevel" aria-hidden="true"></span>
     ${cornerHtml}
     ${sectorTag}
     <div class="gallery-card__media">
-      ${imgSrc ? `<img class="gallery-card__img" src="${escapeHtml(imgSrc)}" alt="${escapeHtml(item.name)}" referrerpolicy="no-referrer" loading="lazy" />` : ''}
+      ${optImg ? `<img class="gallery-card__img" src="${escapeHtml(optImg)}" alt="${escapeHtml(item.name)}" referrerpolicy="no-referrer" loading="${isPriority ? 'eager' : 'lazy'}" decoding="async"${isPriority ? ' fetchpriority="high"' : ''} />` : ''}
     </div>
     <div class="gallery-card__footer">
       <span class="gallery-card__divider" aria-hidden="true"></span>
@@ -467,11 +553,18 @@ function createGalleryCardElement(item) {
   `;
 
   const imgEl = card.querySelector('.gallery-card__img');
-  if (imgEl && fallbackSrc && fallbackSrc !== imgSrc) {
+  if (imgEl && (optImg !== rawImg || (rawFallback && rawFallback !== rawImg))) {
     imgEl.addEventListener('error', () => {
-      if (imgEl.dataset.retried) return;
-      imgEl.dataset.retried = '1';
-      imgEl.src = fallbackSrc;
+      const stage = Number(imgEl.dataset.fallbackStage || 0);
+      if (stage === 0 && rawImg && imgEl.src !== rawImg) {
+        imgEl.dataset.fallbackStage = '1';
+        imgEl.src = rawImg;
+        return;
+      }
+      if (stage <= 1 && rawFallback && imgEl.src !== rawFallback) {
+        imgEl.dataset.fallbackStage = '2';
+        imgEl.src = rawFallback;
+      }
     });
   }
 
@@ -483,9 +576,11 @@ function appendMoreCards() {
     updateLoadMoreUI();
     return;
   }
-  const nextSlice = state.allMatched.slice(state.renderedCount, state.renderedCount + PAGE_SIZE);
+  const batchSize = state.renderedCount === 0 ? getInitialPageSize() : APPEND_PAGE_SIZE;
+  const startIdx = state.renderedCount;
+  const nextSlice = state.allMatched.slice(startIdx, startIdx + batchSize);
   const frag = document.createDocumentFragment();
-  nextSlice.forEach((item) => frag.appendChild(createGalleryCardElement(item)));
+  nextSlice.forEach((item, idx) => frag.appendChild(createGalleryCardElement(item, startIdx + idx)));
   dom.galleryGrid.appendChild(frag);
   state.renderedCount += nextSlice.length;
   updateLoadMoreUI();
@@ -730,14 +825,14 @@ function renderCharacterOverview(item, kw) {
           <div class="materials-row">
             ${mats.map((m) => (m.itemId ? `
               <button type="button" class="material-token material-token--link" data-jump-category="items" data-jump-id="${escapeHtml(m.itemId)}" title="查看「${escapeHtml(m.name)}」设定文案">
-                ${m.icon ? `<img src="${escapeHtml(m.icon)}" alt="" referrerpolicy="no-referrer" />` : ''}
+                ${m.icon ? `<img src="${escapeHtml(optimizeImageUrl(m.icon, 'icon'))}" data-raw-src="${escapeHtml(m.icon)}" alt="" referrerpolicy="no-referrer" />` : ''}
                 <span>${escapeHtml(m.name)}</span>
                 ${m.amount ? `<span class="material-token__amt">×${escapeHtml(m.amount)}</span>` : ''}
                 <span class="material-token__arrow" aria-hidden="true">→</span>
               </button>
             ` : `
               <div class="material-token">
-                ${m.icon ? `<img src="${escapeHtml(m.icon)}" alt="" referrerpolicy="no-referrer" />` : ''}
+                ${m.icon ? `<img src="${escapeHtml(optimizeImageUrl(m.icon, 'icon'))}" data-raw-src="${escapeHtml(m.icon)}" alt="" referrerpolicy="no-referrer" />` : ''}
                 <span>${escapeHtml(m.name)}</span>
                 ${m.amount ? `<span class="material-token__amt">×${escapeHtml(m.amount)}</span>` : ''}
               </div>
@@ -755,7 +850,7 @@ function renderCharacterOverview(item, kw) {
               <div class="relation-list">
                 ${relLcs.map((lc) => `
                   <button type="button" class="relation-link" data-jump-category="lightcones" data-jump-id="${escapeHtml(lc.id)}">
-                    ${lc.image ? `<img src="${escapeHtml(lc.image)}" alt="" referrerpolicy="no-referrer" />` : ''}
+                    ${lc.image ? `<img src="${escapeHtml(optimizeImageUrl(lc.image, 'icon'))}" data-raw-src="${escapeHtml(lc.image)}" alt="" referrerpolicy="no-referrer" />` : ''}
                     <div class="relation-link__meta">
                       <div class="relation-link__name">${escapeHtml(lc.name)}</div>
                       <div class="relation-link__sub">${lc.rarity || 5}★ 光锥 →</div>
@@ -771,7 +866,7 @@ function renderCharacterOverview(item, kw) {
               <div class="relation-list">
                 ${relRels.map((rel) => `
                   <button type="button" class="relation-link" data-jump-category="relics" data-jump-id="${escapeHtml(rel.id)}">
-                    ${rel.image ? `<img src="${escapeHtml(rel.image)}" alt="" referrerpolicy="no-referrer" />` : ''}
+                    ${rel.image ? `<img src="${escapeHtml(optimizeImageUrl(rel.image, 'icon'))}" data-raw-src="${escapeHtml(rel.image)}" alt="" referrerpolicy="no-referrer" />` : ''}
                     <div class="relation-link__meta">
                       <div class="relation-link__name">${escapeHtml(rel.name)}</div>
                       <div class="relation-link__sub">${escapeHtml(rel.relicTypeLabel || '遗器')} →</div>
@@ -816,7 +911,7 @@ function renderCharacterSkills(item, kw) {
             ${skills.map((s, i) => `
               <button type="button" class="skill-totem-btn${i === idx ? ' is-active' : ''}" data-skill-idx="${i}">
                 <span class="skill-totem-btn__icon">
-                  ${s.icon ? `<img src="${escapeHtml(s.icon)}" alt="" referrerpolicy="no-referrer" />` : ''}
+                  ${s.icon ? `<img src="${escapeHtml(optimizeImageUrl(s.icon, 'icon'))}" data-raw-src="${escapeHtml(s.icon)}" alt="" referrerpolicy="no-referrer" />` : ''}
                 </span>
                 <span>${escapeHtml(s.tag)}</span>
               </button>
@@ -826,7 +921,7 @@ function renderCharacterSkills(item, kw) {
           ${activeSkill ? `
             <div class="lore-section" style="padding-top:6px;">
               <div class="skill-detail-head">
-                ${activeSkill.icon ? `<img class="skill-detail-head__icon" src="${escapeHtml(activeSkill.icon)}" alt="" referrerpolicy="no-referrer" />` : ''}
+                ${activeSkill.icon ? `<img class="skill-detail-head__icon" src="${escapeHtml(optimizeImageUrl(activeSkill.icon, 'icon'))}" data-raw-src="${escapeHtml(activeSkill.icon)}" alt="" referrerpolicy="no-referrer" />` : ''}
                 <div>
                   <h4 class="skill-detail-head__title">${escapeHtml(activeSkill.name)}</h4>
                   <span class="skill-detail-head__tag">${escapeHtml(activeSkill.tag)}</span>
@@ -884,7 +979,7 @@ function renderCharacterSkills(item, kw) {
             ${traces.map((tr) => `
               <div class="trace-item">
                 <div class="trace-item__head">
-                  ${tr.icon ? `<img src="${escapeHtml(tr.icon)}" alt="" referrerpolicy="no-referrer" />` : ''}
+                  ${tr.icon ? `<img src="${escapeHtml(optimizeImageUrl(tr.icon, 'icon'))}" data-raw-src="${escapeHtml(tr.icon)}" alt="" referrerpolicy="no-referrer" />` : ''}
                   <div>
                     <div class="trace-item__name">${escapeHtml(tr.name)}</div>
                     ${tr.unlock ? `<div class="trace-item__unlock">${escapeHtml(tr.unlock)}</div>` : ''}
@@ -923,7 +1018,7 @@ function renderCharacterEidolons(item, kw) {
           title="点击全屏鉴赏 2048px 高清星魂图"
         >
           <div class="eidolon-art-stage__ring" aria-hidden="true"></div>
-          <img class="eidolon-art-stage__img" src="${escapeHtml(eid.icon)}" alt="${escapeHtml(eid.name)}" referrerpolicy="no-referrer" />
+          <img class="eidolon-art-stage__img" src="${escapeHtml(optimizeImageUrl(eid.icon, 'eidolon-stage'))}" data-raw-src="${escapeHtml(eid.icon)}" decoding="async" alt="${escapeHtml(eid.name)}" referrerpolicy="no-referrer" />
           <span class="eidolon-art-stage__hint">⤢ 鉴赏高清星魂图</span>
         </div>
       ` : ''}
@@ -950,7 +1045,9 @@ function renderCharacterEidolons(item, kw) {
         ${eid.icon ? `
           <img
             class="eidolon-hero__img-lg"
-            src="${escapeHtml(eid.icon)}"
+            src="${escapeHtml(optimizeImageUrl(eid.icon, 'card-square'))}"
+            data-raw-src="${escapeHtml(eid.icon)}"
+            decoding="async"
             alt="${escapeHtml(eid.name)}"
             referrerpolicy="no-referrer"
             data-lightbox-url="${escapeHtml(eid.icon)}"
@@ -979,7 +1076,7 @@ function renderCharacterEidolons(item, kw) {
                 data-eidolon-idx="${i}"
               >
                 <span class="eidolon-node-btn__frame">
-                  ${eid.icon ? `<img src="${escapeHtml(eid.icon)}" alt="" referrerpolicy="no-referrer" />` : ''}
+                  ${eid.icon ? `<img src="${escapeHtml(optimizeImageUrl(eid.icon, 'icon'))}" data-raw-src="${escapeHtml(eid.icon)}" alt="" referrerpolicy="no-referrer" />` : ''}
                 </span>
                 <span>${escapeHtml(eid.roman || eid.rank)}</span>
               </button>
@@ -1057,7 +1154,7 @@ function renderCharacterMedia(item) {
                 rel="noopener noreferrer"
               >
                 <div class="media-video-card__cover">
-                  <img src="${escapeHtml(v.cover)}" alt="${escapeHtml(v.name)}" loading="lazy" referrerpolicy="no-referrer" />
+                  <img src="${escapeHtml(optimizeImageUrl(v.cover, 'video-cover'))}" data-raw-src="${escapeHtml(v.cover)}" alt="${escapeHtml(v.name)}" loading="lazy" decoding="async" referrerpolicy="no-referrer" />
                   <span class="media-video-card__play" aria-hidden="true">▶</span>
                   ${v.version ? `<span class="media-video-card__ver">${escapeHtml(v.version)}</span>` : ''}
                 </div>
@@ -1258,7 +1355,7 @@ function renderViewerTabPanel(item) {
             <div class="piece-selector">
               ${pieces.map((p, i) => `
                 <button type="button" class="piece-btn${i === idx ? ' is-active' : ''}" data-sub-index="${i}">
-                  ${p.icon ? `<img src="${escapeHtml(p.icon)}" alt="" referrerpolicy="no-referrer" />` : ''}
+                  ${p.icon ? `<img src="${escapeHtml(optimizeImageUrl(p.icon, 'icon'))}" data-raw-src="${escapeHtml(p.icon)}" alt="" referrerpolicy="no-referrer" />` : ''}
                   <span>${escapeHtml(p.slot)} · ${escapeHtml(p.name)}</span>
                 </button>
               `).join('')}
@@ -1513,8 +1610,10 @@ function renderViewer(transitionDir = 'enter') {
   const gIdx = Math.min(state.viewer.galleryIdx, galleryList.length - 1);
   const heroObj = galleryList[gIdx];
   const heroImg = heroObj.url || item.figureImage || item.cardImage || item.avatarIcon || '';
+  const heroOptImg = optimizeImageUrl(heroImg, 'hero');
 
-  dom.viewerBackdropArt.src = heroImg;
+  dom.viewerBackdropArt.dataset.rawSrc = heroImg;
+  dom.viewerBackdropArt.src = optimizeImageUrl(heroImg, 'backdrop');
   dom.viewerCrumb.textContent = `${cfg.title} · ${item.name}`;
 
   const idx = state.allMatched.findIndex((x) => x.id === item.id && (x._categoryId || state.categoryId) === cat);
@@ -1566,7 +1665,7 @@ function renderViewer(transitionDir = 'enter') {
       </div>
 
       <div class="stage-hero__artwork-wrap ${animClass}">
-        ${heroImg ? `<img class="${visualClass}" src="${escapeHtml(heroImg)}" alt="${escapeHtml(item.name)}" referrerpolicy="no-referrer" />` : ''}
+        ${heroOptImg ? `<img class="${visualClass}" src="${escapeHtml(heroOptImg)}" data-raw-src="${escapeHtml(heroImg)}" decoding="async" fetchpriority="high" alt="${escapeHtml(item.name)}" referrerpolicy="no-referrer" />` : ''}
       </div>
 
       <div class="stage-hero__caption">
@@ -1728,7 +1827,10 @@ async function switchCategory(categoryId, options = {}) {
   const cfg = store.getCategoryConfig(categoryId);
   const changed = state.categoryId !== cfg.id;
   state.categoryId = cfg.id;
-  if (changed) state.filters = {};
+  if (changed) {
+    state.filters = {};
+    state.mobileFilterOpen = false;
+  }
 
   renderNavTabs();
   if (!options.keepHash && !state.viewer.open) {
@@ -1827,6 +1929,17 @@ function bindEvents() {
 
   dom.globalScopeBtn.addEventListener('click', toggleGlobalScope);
 
+  dom.mobileFilterToggle?.addEventListener('click', () => {
+    state.mobileFilterOpen = !state.mobileFilterOpen;
+    syncMobileFilterUI();
+  });
+
+  dom.mobileFilterClear?.addEventListener('click', () => {
+    state.filters = {};
+    renderFilterRibbon();
+    renderGallery();
+  });
+
   dom.filterGroups.addEventListener('click', (e) => {
     const btn = e.target.closest('.ribbon-btn');
     if (!btn) return;
@@ -1872,6 +1985,19 @@ function bindEvents() {
     openViewer(card.dataset.categoryId, card.dataset.itemId);
   });
 
+  // 全屏舞台内部图片 OSS 压缩失败自动回退原图
+  const handleImgFallback = (e) => {
+    const imgEl = e.target;
+    if (!imgEl || imgEl.tagName !== 'IMG') return;
+    const raw = imgEl.dataset.rawSrc;
+    if (raw && !imgEl.dataset.rawRetried && imgEl.src !== raw) {
+      imgEl.dataset.rawRetried = '1';
+      imgEl.src = raw;
+    }
+  };
+  dom.viewerBody.addEventListener('error', handleImgFallback, true);
+  dom.viewerBackdropArt?.addEventListener('error', handleImgFallback);
+
   // 全屏舞台内部全部交互委派（切 Tab / 技能 / 星魂 / 语音 / 分卷仅局部刷新幕布与轨，零闪烁）
   dom.viewerBody.addEventListener('click', (e) => {
     const tabBtn = e.target.closest('[data-viewer-tab]');
@@ -1880,6 +2006,10 @@ function bindEvents() {
       state.viewer.tab = tabBtn.dataset.viewerTab;
       state.viewer.subIndex = 0;
       updateViewerCurtainAndRail(true);
+      if (tabBtn.classList.contains('mobile-rail-item')) {
+        const activeBtn = dom.viewerBody.querySelector(`.mobile-rail-item[data-viewer-tab="${state.viewer.tab}"]`);
+        activeBtn?.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+      }
       syncViewerHash(state.viewer.item._categoryId || state.categoryId, state.viewer.item.id, state.viewer.tab);
       return;
     }
@@ -2040,13 +2170,14 @@ function bindEvents() {
 
 async function init() {
   bindEvents();
+  const { categoryId, itemId, tab } = parseInitialHash();
+  await switchCategory(categoryId, { openItemId: itemId, openTab: tab, keepHash: Boolean(itemId) });
+  // 延后在首屏主要图鉴渲染完毕后再后台静默加载全库 meta，避免与首屏主数据争抢并发
   store.loadMeta().then((meta) => {
     if (meta && meta.updatedAt && dom.footerMetaInfo) {
       dom.footerMetaInfo.textContent = `数据同步自米游社观测枢（${meta.updatedAt}）· 版权归属 miHoYo / HoYoverse`;
     }
   });
-  const { categoryId, itemId, tab } = parseInitialHash();
-  switchCategory(categoryId, { openItemId: itemId, openTab: tab, keepHash: Boolean(itemId) });
 }
 
 init();

@@ -456,6 +456,58 @@ body.viewer-open {
   border-bottom: 1px solid rgba(255, 255, 255, 0.09);
 }
 
+.filter-ribbon__mobile-head {
+  display: none;
+}
+
+.mobile-filter-toggle,
+.mobile-filter-clear {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 12px;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  background: rgba(255, 255, 255, 0.03);
+  color: var(--text-sub);
+  font-family: var(--font-sans);
+  font-size: 12.5px;
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  cursor: pointer;
+  white-space: nowrap;
+  clip-path: polygon(0 0, calc(100% - 7px) 0, 100% 7px, 100% 100%, 0 100%);
+  transition: all 0.25s var(--ease-hsr);
+}
+
+.mobile-filter-toggle__diamond {
+  font-size: 10px;
+  color: var(--champagne);
+  transition: transform 0.25s var(--ease-hsr);
+}
+
+.mobile-filter-toggle[aria-expanded='true'],
+.mobile-filter-toggle.has-active {
+  color: var(--champagne);
+  border-color: var(--champagne);
+  background: rgba(235, 208, 150, 0.12);
+}
+
+.mobile-filter-toggle[aria-expanded='true'] .mobile-filter-toggle__diamond {
+  transform: rotate(45deg);
+}
+
+.mobile-filter-clear {
+  border-color: rgba(255, 255, 255, 0.14);
+  color: var(--text-muted);
+  padding: 0 10px;
+}
+
+.mobile-filter-clear:hover {
+  color: var(--ivory);
+  border-color: var(--champagne);
+}
+
 .filter-ribbon__groups {
   display: flex;
   align-items: center;
@@ -1108,6 +1160,7 @@ body.viewer-open {
   inset: 0;
   width: 100vw;
   height: 100vh;
+  height: 100dvh;
   z-index: 100;
   overflow: hidden;
   background: var(--bg-abyss);
@@ -1524,6 +1577,7 @@ body.viewer-open {
 }
 
 .hero-switch-btn {
+  flex-shrink: 0;
   border: 0;
   border-bottom: 1px solid rgba(255, 255, 255, 0.14);
   background: rgba(9, 12, 22, 0.34);
@@ -3062,24 +3116,54 @@ mark.search-hit {
     min-width: 190px;
   }
 
+  .stage-shell {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+  }
+
+  /* 移动端/中屏详情顶栏改为正常流且实底磨砂，防止滚屏正文穿透 */
+  .stage-topbar {
+    position: relative;
+    top: auto;
+    left: auto;
+    right: auto;
+    flex-shrink: 0;
+    background: rgba(9, 12, 22, 0.92);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    border-bottom: 1px solid rgba(235, 208, 150, 0.14);
+    padding-top: env(safe-area-inset-top, 0px);
+  }
+
   .stage-body {
+    flex: 1;
+    min-height: 0;
     display: flex;
     flex-direction: column;
     overflow-y: auto;
     overflow-x: hidden;
+    -webkit-overflow-scrolling: touch;
   }
 
-  /* 桌面左侧竖轨隐藏，替换为无药丸横向星芒轨 */
+  /* 桌面左侧竖轨隐藏，替换为吸顶无药丸横向星芒轨 */
   .stage-rail {
     display: none;
   }
 
   .stage-mobile-rail {
+    position: sticky;
+    top: 0;
+    z-index: 25;
     display: flex;
     align-items: center;
     gap: 6px;
     overflow-x: auto;
-    padding: 0 clamp(20px, 4vw, 32px);
+    padding: 0 clamp(16px, 4vw, 32px);
+    background: rgba(9, 12, 22, 0.94);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    border-top: 1px solid rgba(255, 255, 255, 0.06);
     border-bottom: 1px solid rgba(255, 255, 255, 0.09);
     scrollbar-width: none;
     flex-shrink: 0;
@@ -3102,6 +3186,7 @@ mark.search-hit {
     display: inline-flex;
     align-items: center;
     gap: 6px;
+    flex-shrink: 0;
   }
 
   .mobile-rail-item.is-active {
@@ -3122,9 +3207,19 @@ mark.search-hit {
 
   .stage-hero {
     height: auto;
-    min-height: 46vh;
-    padding: 66px 20px 18px;
+    min-height: 0;
+    padding: 12px 16px 16px;
+    gap: 10px;
     flex-shrink: 0;
+  }
+
+  .stage-hero__toolbar {
+    position: relative;
+    top: auto;
+    left: auto;
+    right: auto;
+    width: 100%;
+    pointer-events: auto;
   }
 
   .stage-hero__img--character {
@@ -3145,7 +3240,7 @@ mark.search-hit {
     right: auto;
     bottom: auto;
     width: 100%;
-    margin-top: 12px;
+    margin-top: 8px;
   }
 
   .stage-curtain {
@@ -3203,64 +3298,184 @@ mark.search-hit {
 
 @media (max-width: 640px) {
   .topbar__inner {
-    padding: 10px 14px;
-    gap: 8px 10px;
+    padding: calc(8px + env(safe-area-inset-top, 0px)) 12px 0;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 6px 10px;
+  }
+
+  .brand {
+    gap: 6px;
   }
 
   .brand__name {
-    font-size: 16px;
+    font-size: 15.5px;
+    letter-spacing: 0.06em;
+  }
+
+  .search-cluster {
+    width: 100%;
+    gap: 8px;
+    justify-self: stretch;
   }
 
   .search-bar {
+    flex: 1;
+    width: auto;
     min-width: 0;
-    width: 146px;
+    height: 34px;
+  }
+
+  /* 16px 字号防止 iOS Safari 聚焦输入框自动放大页面 */
+  .search-bar__input {
+    font-size: 16px;
   }
 
   .search-bar__kbd {
     display: none;
   }
 
+  .scope-toggle {
+    height: 30px;
+    padding: 0 10px;
+    font-size: 12px;
+  }
+
+  /* 六大板块单屏均匀六等分，无需左右拖拽 */
+  .nav-tabs {
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 0;
+    height: 40px;
+    overflow: visible;
+  }
+
   .nav-tab {
-    padding: 0 11px;
-    font-size: 13.5px;
+    padding: 0 2px;
+    font-size: 13px;
+    letter-spacing: 0.02em;
+  }
+
+  .nav-tab::before {
+    top: 4px;
+    font-size: 7px;
+  }
+
+  .nav-tab::after {
+    width: 20px;
   }
 
   .gallery-stage {
-    padding: 14px 14px 48px;
-    gap: 16px;
+    padding: 10px 12px calc(44px + env(safe-area-inset-bottom, 0px));
+    gap: 12px;
   }
 
+  /* 筛选区默认收纳为单行切角按钮，首屏立刻完整展示画廊卡片 */
   .filter-ribbon {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    align-items: center;
+    gap: 8px 10px;
+    padding: 2px 0 10px;
+  }
+
+  .filter-ribbon__mobile-head {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .filter-ribbon__right {
+    justify-self: end;
+    gap: 8px;
+  }
+
+  .filter-ribbon__groups {
+    display: none;
+  }
+
+  .filter-ribbon.is-expanded .filter-ribbon__groups {
+    display: flex;
+    grid-column: 1 / -1;
+    flex-direction: column;
+    align-items: stretch;
     gap: 10px;
-    padding-bottom: 10px;
+    padding-top: 10px;
+    border-top: 1px solid rgba(255, 255, 255, 0.08);
+  }
+
+  .ribbon-group {
+    gap: 6px;
   }
 
   .ribbon-group + .ribbon-group {
-    padding-left: 10px;
+    padding-left: 0;
+    border-left: 0;
+    padding-top: 8px;
+    border-top: 1px solid rgba(255, 255, 255, 0.06);
+  }
+
+  .ribbon-btn {
+    min-height: 32px;
   }
 
   .gallery-grid,
   .gallery-grid--compact {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 12px;
+    gap: 10px;
   }
 
   .gallery-card__title {
-    font-size: 13.5px;
+    font-size: 13px;
   }
 
   .stage-topbar {
-    padding: 0 14px;
-    height: 52px;
+    height: auto;
+    min-height: 48px;
+    padding: calc(6px + env(safe-area-inset-top, 0px)) 12px 6px;
   }
 
-  .stage-topbar__sep,
-  .stage-topbar__crumb {
+  .stage-topbar__sep {
     display: none;
   }
 
+  .stage-topbar__crumb {
+    display: block;
+    max-width: 120px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 12.5px;
+  }
+
+  .stage-icon-btn {
+    width: 36px;
+    height: 36px;
+  }
+
+  .stage-hero__img--character {
+    max-height: 36vh;
+  }
+
+  .stage-hero__title-row {
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+
   .stage-hero__title {
-    font-size: 28px;
+    font-size: 24px;
+  }
+
+  .stage-curtain__header {
+    padding: 14px 14px 10px;
+  }
+
+  .stage-curtain__scroll {
+    padding: 16px 14px calc(48px + env(safe-area-inset-bottom, 0px));
+  }
+
+  .meta-matrix {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px 16px;
   }
 
   .cv-roster,
@@ -3268,6 +3483,72 @@ mark.search-hit {
   .media-anim-grid,
   .media-video-grid {
     grid-template-columns: 1fr;
+  }
+
+  .skill-totem-bar {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 8px 6px;
+  }
+
+  .skill-totem-btn {
+    min-width: 0;
+    padding: 4px 4px 8px;
+  }
+
+  /* 星魂 I~VI 强制单行六等分 + 菱形艺术展台严禁撑破或遮挡标题 */
+  .eidolon-bar {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+  }
+
+  .eidolon-track {
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 4px;
+    width: 100%;
+  }
+
+  .eidolon-track::before {
+    top: 21px;
+    left: 22px;
+    right: 22px;
+  }
+
+  .eidolon-node-btn__frame {
+    width: 42px;
+    height: 42px;
+  }
+
+  .eidolon-art-stage {
+    padding: 26px 10px 14px;
+    overflow: hidden;
+  }
+
+  .eidolon-art-stage__img {
+    width: min(204px, 56vw);
+    height: min(204px, 56vw);
+  }
+
+  .eidolon-art-stage__ring {
+    width: min(184px, 49vw);
+    height: min(184px, 49vw);
+  }
+
+  .eidolon-showcase__name {
+    font-size: 19px;
+  }
+
+  .eidolon-pager .tool-line-btn {
+    padding: 8px 10px;
+  }
+
+  .art-lightbox__close {
+    width: 42px;
+    height: 42px;
+    top: calc(14px + env(safe-area-inset-top, 0px));
+    right: 14px;
   }
 }
 
