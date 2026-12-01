@@ -6596,22 +6596,6 @@ mark.search-hit {
     font-size: 14.5px;
   }
 
-  .lc-holo-card {
-    width: clamp(340px, 24vw, 440px);
-  }
-
-  .relic-core-display {
-    width: clamp(270px, 33vh, 344px);
-    height: clamp(270px, 33vh, 344px);
-  }
-
-  .curio-chamber__core,
-  .item-pedestal-stage__core,
-  .blessing-stage-orbit__core {
-    width: clamp(300px, 37vh, 384px);
-    height: clamp(300px, 37vh, 384px);
-  }
-
   .stage-curtain__header {
     padding-top: 74px;
   }
@@ -6797,11 +6781,11 @@ mark.search-hit {
   }
 
   .stage-body {
-    grid-template-columns: 240px minmax(0, 1fr) clamp(720px, 42vw, 980px);
+    grid-template-columns: clamp(210px, 11vw, 260px) minmax(0, 1fr) clamp(760px, 44vw, 1120px);
   }
 
   .stage-body--single-tab {
-    grid-template-columns: minmax(0, 1fr) clamp(780px, 45vw, 1060px);
+    grid-template-columns: minmax(0, 1fr) clamp(820px, 46vw, 1180px);
   }
 
   .rail-item {
@@ -6827,22 +6811,6 @@ mark.search-hit {
 
   .stage-hero__meta {
     font-size: 16px;
-  }
-
-  .lc-holo-card {
-    width: clamp(420px, 23vw, 540px);
-  }
-
-  .relic-core-display {
-    width: clamp(310px, 34vh, 396px);
-    height: clamp(310px, 34vh, 396px);
-  }
-
-  .curio-chamber__core,
-  .item-pedestal-stage__core,
-  .blessing-stage-orbit__core {
-    width: clamp(340px, 38vh, 440px);
-    height: clamp(340px, 38vh, 440px);
   }
 
   .stage-curtain__header {
@@ -6971,6 +6939,86 @@ mark.search-hit {
     font-size: 15px;
   }
 }
+
+/* ============================================================================
+   桌面端全板块左侧舞台主角视口比例自适应（彻底解除固定像素上限）
+   ============================================================================ */
+@media (min-width: 1025px) {
+  .lc-holo-card {
+    width: min(46vh, 30vw);
+  }
+
+  .stage-hero__img--character {
+    width: 100%;
+    height: 82vh;
+    max-width: 100%;
+    max-height: 82vh;
+    object-fit: contain;
+  }
+
+  .stage-hero__img--lightcone {
+    width: min(46vh, 30vw);
+    max-width: 85%;
+    max-height: 70vh;
+  }
+
+  .stage-hero__img--square {
+    width: min(50vh, 32vw);
+    height: min(50vh, 32vw);
+    max-width: 82%;
+    max-height: 62vh;
+    object-fit: contain;
+  }
+
+  .relic-orbit-stage {
+    max-width: min(58vh, 38vw);
+    gap: clamp(14px, 1.8vh, 24px);
+  }
+
+  .relic-core-display {
+    width: min(44vh, 30vw);
+    height: min(44vh, 30vw);
+  }
+
+  .relic-orbit-slot__box {
+    width: clamp(56px, 6.4vh, 86px);
+    height: clamp(56px, 6.4vh, 86px);
+  }
+
+  .relic-core-label__slot {
+    font-size: clamp(12px, 1.3vh, 16px);
+  }
+
+  .relic-core-label__name {
+    font-size: clamp(17px, 2vh, 26px);
+  }
+
+  .curio-chamber__core,
+  .item-pedestal-stage__core {
+    width: min(52vh, 34vw);
+    height: min(52vh, 34vw);
+  }
+
+  .blessing-stage-orbit__core {
+    width: min(50vh, 32vw);
+    height: min(50vh, 32vw);
+  }
+
+  .blessing-stage-orbit__emblem {
+    width: 46%;
+    height: 46%;
+  }
+
+  .blessing-stage-orbit__emblem img {
+    width: 60%;
+    height: 60%;
+  }
+
+  .blessing-stage-orbit__glyph {
+    font-size: clamp(48px, 6vh, 88px);
+  }
+}
+
 
 
 
