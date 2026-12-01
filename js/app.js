@@ -23,6 +23,8 @@ const THEME_PARTICLE_COLORS = {
 
 const state = {
   categoryId: 'characters',
+  categoryReqSeq: 0,
+  viewerReqSeq: 0,
   filters: {},
   keyword: '',
   sort: 'default',
@@ -41,6 +43,8 @@ const state = {
     voiceLang: '中',
     voiceType: 'all',
     voiceQuery: '',
+    detailLoading: false,
+    detailError: '',
     fontSize: Number(localStorage.getItem('hsr_reader_font_size')) || 16,
   },
   audio: {
@@ -533,6 +537,21 @@ function renderGallery() {
   appendMoreCards();
 }
 
+function renderLoadingStage(categoryTitle) {
+  dom.galleryGrid.replaceChildren();
+  dom.galleryGrid.hidden = true;
+  dom.loadMoreBar.hidden = true;
+  dom.stageState.hidden = false;
+  dom.resultCount.textContent = `正在调阅「${categoryTitle}」…`;
+  dom.stageState.innerHTML = `
+    <div class="stage-loading">
+      <div class="astral-diamond-loader" aria-hidden="true"><span>✦</span></div>
+      <h2>正在调阅「${escapeHtml(categoryTitle)}」星穹档案…</h2>
+      <p>正在同步官方观测枢轻量化目录索引，详情正文将在您点击时即时按需展开。</p>
+    </div>
+  `;
+}
+
 function renderEmptyStage() {
   dom.stageState.hidden = false;
   dom.stageState.innerHTML = `
@@ -573,25 +592,31 @@ function renderErrorStage(err) {
   document.getElementById('stage-retry-btn')?.addEventListener('click', () => switchCategory(state.categoryId, { forceReload: true }));
 }
 
-/** 详情可用导航轨列表（空模块自动隐藏，兼容未实装卫星角色） */
+/** 详情可用导航轨列表（兼顾轻量摘要标记与已加载完整数据） */
 function getViewerTabs(item) {
   const cat = item._categoryId || state.categoryId;
   if (cat === 'characters') {
+    const hasSkills = Array.isArray(item.skills) ? item.skills.length > 0 : Boolean(item.hasSkills);
+    const hasEidolons = Array.isArray(item.eidolons) ? item.eidolons.length > 0 : Boolean(item.hasEidolons);
+    const storyCount = Array.isArray(item.stories) ? item.stories.length : (Number(item.storyCount) || 0);
+    const hasVoices = Array.isArray(item.voices) ? item.voices.length > 0 : (Number(item.voiceCount) || 0) > 0;
+    const hasAnims = (item.skills || []).some((s) => (s.entries || []).some((e) => e.demoAnim));
+    const hasMedia = (Array.isArray(item.videos) && item.videos.length > 0) || hasAnims || Boolean(item.hasMedia);
+
     const tabs = [{ id: 'overview', label: '档案概览' }];
-    if (Array.isArray(item.skills) && item.skills.length) {
+    if (hasSkills) {
       tabs.push({ id: 'skills', label: '技能行迹' });
     }
-    if (Array.isArray(item.eidolons) && item.eidolons.length) {
+    if (hasEidolons) {
       tabs.push({ id: 'eidolons', label: '星魂' });
     }
-    if (Array.isArray(item.stories) && item.stories.length) {
-      tabs.push({ id: 'stories', label: `角色故事 (${item.stories.length})` });
+    if (storyCount > 0) {
+      tabs.push({ id: 'stories', label: `角色故事 (${storyCount})` });
     }
-    if (Array.isArray(item.voices) && item.voices.length) {
+    if (hasVoices) {
       tabs.push({ id: 'voices', label: '语音档案' });
     }
-    const hasAnims = (item.skills || []).some((s) => (s.entries || []).some((e) => e.demoAnim));
-    if ((Array.isArray(item.videos) && item.videos.length) || hasAnims) {
+    if (hasMedia) {
       tabs.push({ id: 'media', label: '角色影像' });
     }
     return tabs;
@@ -606,7 +631,8 @@ function getViewerTabs(item) {
     return [{ id: 'pieces', label: `部位考据 (${(item.pieces || []).length})` }];
   }
   if (cat === 'books') {
-    return [{ id: 'volumes', label: `正文阅读 (${(item.volumes || []).length})` }];
+    const volCount = Array.isArray(item.volumes) ? item.volumes.length : (Number(item.volumeCount) || 0);
+    return [{ id: 'volumes', label: `正文阅读 (${volCount})` }];
   }
   if (cat === 'curios') {
     return [{ id: 'curio', label: '奇物效果与收录' }];
@@ -1121,6 +1147,46 @@ function renderViewerTabPanel(item) {
   const tab = state.viewer.tab;
   const kw = state.keyword;
 
+  if (item.detailUrl && !item._detailLoaded) {
+    const introPreview = item.summary ? `
+      <section class="lore-epigraph">
+        <div class="reader-prose">${formatParagraphs(item.summary, kw)}</div>
+        ${item.roleTag ? `<div class="lore-epigraph__tag">✦ ${escapeHtml(item.roleTag)}</div>` : ''}
+      </section>
+    ` : '';
+
+    if (state.viewer.detailError) {
+      return `
+        <div class="lore-flow">
+          ${introPreview}
+          <section class="curtain-error">
+            <div class="curtain-error__title">完整档案明细调阅受阻</div>
+            <p class="curtain-error__desc">${escapeHtml(state.viewer.detailError)}</p>
+            <button type="button" class="btn-astral-line" id="retry-detail-btn">重新调阅档案明细</button>
+          </section>
+        </div>
+      `;
+    }
+
+    return `
+      <div class="lore-flow">
+        ${introPreview}
+        <section class="curtain-loading" aria-live="polite">
+          <div class="curtain-loading__head">
+            <div class="astral-diamond-loader astral-diamond-loader--sm" aria-hidden="true"><span>✦</span></div>
+            <span>正在从星穹观测枢调阅完整设定明细…</span>
+          </div>
+          <div class="curtain-skeleton-lines" aria-hidden="true">
+            <span class="curtain-skeleton-line" style="width:92%"></span>
+            <span class="curtain-skeleton-line" style="width:76%"></span>
+            <span class="curtain-skeleton-line" style="width:84%"></span>
+            <span class="curtain-skeleton-line" style="width:62%"></span>
+          </div>
+        </section>
+      </div>
+    `;
+  }
+
   if (cat === 'characters') {
     if (tab === 'skills') return renderCharacterSkills(item, kw);
     if (tab === 'eidolons') return renderCharacterEidolons(item, kw);
@@ -1368,6 +1434,62 @@ function updateViewerCurtainAndRail(resetScroll = false) {
   document.documentElement.style.setProperty('--reader-font-size', `${state.viewer.fontSize}px`);
 }
 
+/** 生成立绘工具条 HTML（供首屏舞台与详情补全复用） */
+function renderHeroToolbarHtml(item, galleryList, gIdx, heroImg, heroObj) {
+  return `
+    ${galleryList.length > 1 ? `
+      <div class="stage-hero__switch">
+        ${galleryList.slice(0, 4).map((g, gi) => `
+          <button
+            type="button"
+            class="hero-switch-btn${gi === gIdx ? ' is-active' : ''}"
+            data-gallery-idx="${gi}"
+            title="${escapeHtml(g.name)}"
+          >${escapeHtml(compactArtLabel(g.name))}</button>
+        `).join('')}
+      </div>
+    ` : '<span></span>'}
+    ${heroImg ? `<button type="button" class="hero-zoom-btn" id="open-lightbox-btn" data-lightbox-url="${escapeHtml(heroImg)}" data-lightbox-title="${escapeHtml(item.name)} · ${escapeHtml(heroObj.name)}">⤢ 鉴赏</button>` : ''}
+  `;
+}
+
+/** 详情异步到达后，无闪烁补充左舞台多立绘切换与初次见面语音按钮，并刷新幕布与轨 */
+function refreshViewerHeroExtras(item) {
+  if (!state.viewer.open || !state.viewer.item || state.viewer.item.id !== item.id) return;
+  const cat = item._categoryId || state.categoryId;
+
+  const galleryList = Array.isArray(item.gallery) && item.gallery.length
+    ? item.gallery
+    : [{ name: '官方立绘', url: item.figureImage || item.cardImage || item.avatarIcon || '' }];
+  const gIdx = Math.min(state.viewer.galleryIdx, galleryList.length - 1);
+  const heroObj = galleryList[gIdx];
+  const heroImg = heroObj.url || item.figureImage || item.cardImage || item.avatarIcon || '';
+
+  const toolbarEl = document.getElementById('stage-hero-toolbar');
+  if (toolbarEl) {
+    toolbarEl.innerHTML = renderHeroToolbarHtml(item, galleryList, gIdx, heroImg, heroObj);
+  }
+
+  const titleRowEl = document.getElementById('stage-hero-title-row');
+  if (titleRowEl && cat === 'characters' && !titleRowEl.querySelector('.quick-voice-btn')) {
+    const quickVoice = findQuickVoice(item);
+    if (quickVoice) {
+      titleRowEl.insertAdjacentHTML(
+        'beforeend',
+        `<button
+          type="button"
+          class="quick-voice-btn"
+          data-audio-url="${escapeHtml(quickVoice.audioUrl)}"
+          data-idle-label="▶ ${escapeHtml(quickVoice.title)}"
+          data-playing-label="■ 停止试听"
+        >▶ ${escapeHtml(quickVoice.title)}</button>`
+      );
+    }
+  }
+
+  updateViewerCurtainAndRail(false);
+}
+
 /** 渲染全屏无缝游戏内舞台（三列：左竖向星芒轨 | 中破框立绘与电影字幕 | 右渐变悬浮幕布） */
 function renderViewer(transitionDir = 'enter') {
   const item = state.viewer.item;
@@ -1439,20 +1561,8 @@ function renderViewer(transitionDir = 'enter') {
     </aside>
 
     <section class="stage-hero">
-      <div class="stage-hero__toolbar">
-        ${galleryList.length > 1 ? `
-          <div class="stage-hero__switch">
-            ${galleryList.slice(0, 4).map((g, gi) => `
-              <button
-                type="button"
-                class="hero-switch-btn${gi === gIdx ? ' is-active' : ''}"
-                data-gallery-idx="${gi}"
-                title="${escapeHtml(g.name)}"
-              >${escapeHtml(compactArtLabel(g.name))}</button>
-            `).join('')}
-          </div>
-        ` : '<span></span>'}
-        ${heroImg ? `<button type="button" class="hero-zoom-btn" id="open-lightbox-btn" data-lightbox-url="${escapeHtml(heroImg)}" data-lightbox-title="${escapeHtml(item.name)} · ${escapeHtml(heroObj.name)}">⤢ 鉴赏</button>` : ''}
+      <div class="stage-hero__toolbar" id="stage-hero-toolbar">
+        ${renderHeroToolbarHtml(item, galleryList, gIdx, heroImg, heroObj)}
       </div>
 
       <div class="stage-hero__artwork-wrap ${animClass}">
@@ -1461,7 +1571,7 @@ function renderViewer(transitionDir = 'enter') {
 
       <div class="stage-hero__caption">
         <div class="stage-hero__stars" aria-label="${item.rarity || 4}星">${stars}</div>
-        <div class="stage-hero__title-row">
+        <div class="stage-hero__title-row" id="stage-hero-title-row">
           <h2 class="stage-hero__title" id="viewer-title">${escapeHtml(item.name)}</h2>
           ${quickVoice ? `
             <button
@@ -1524,11 +1634,36 @@ function syncViewerHash(categoryId, itemId, tabId) {
   if (window.location.hash !== hash) history.replaceState(null, '', hash);
 }
 
+async function loadViewerDetailSafe(categoryId, itemId, reqId, { forceReload = false } = {}) {
+  state.viewer.detailLoading = true;
+  state.viewer.detailError = '';
+  try {
+    const loadedItem = await store.loadItemDetail(categoryId, itemId, { forceReload });
+    if (reqId !== state.viewerReqSeq || !state.viewer.open || !state.viewer.item || state.viewer.item.id !== itemId) {
+      return;
+    }
+    state.viewer.detailLoading = false;
+    state.viewer.detailError = '';
+    if (loadedItem) {
+      refreshViewerHeroExtras(loadedItem);
+    }
+  } catch (err) {
+    if (reqId !== state.viewerReqSeq || !state.viewer.open || !state.viewer.item || state.viewer.item.id !== itemId) {
+      return;
+    }
+    state.viewer.detailLoading = false;
+    state.viewer.detailError = err?.message || '档案明细读取失败';
+    updateViewerCurtainAndRail(false);
+  }
+}
+
 function openViewer(categoryId, itemId, initialTab = null, transitionDir = 'enter') {
   const item = store.findItem(categoryId, itemId);
   if (!item) return;
 
   stopVoiceAudio();
+  const reqId = ++state.viewerReqSeq;
+  const needsDetail = Boolean(item.detailUrl && !item._detailLoaded);
   const tabs = getViewerTabs(item);
   const resolvedTab = initialTab && tabs.some((t) => t.id === initialTab) ? initialTab : tabs[0].id;
 
@@ -1542,11 +1677,17 @@ function openViewer(categoryId, itemId, initialTab = null, transitionDir = 'ente
   state.viewer.eidolonExpandAll = false;
   state.viewer.voiceType = 'all';
   state.viewer.voiceQuery = '';
+  state.viewer.detailLoading = needsDetail;
+  state.viewer.detailError = '';
 
   dom.detailViewer.hidden = false;
   document.body.classList.add('viewer-open');
   renderViewer(transitionDir);
   syncViewerHash(categoryId, itemId, resolvedTab);
+
+  if (needsDetail) {
+    loadViewerDetailSafe(categoryId, itemId, reqId);
+  }
 }
 
 function closeViewer() {
@@ -1554,8 +1695,11 @@ function closeViewer() {
   closeLightbox();
   stopVoiceAudio();
   stardust.stop();
+  state.viewerReqSeq += 1;
   state.viewer.open = false;
   state.viewer.item = null;
+  state.viewer.detailLoading = false;
+  state.viewer.detailError = '';
   dom.detailViewer.hidden = true;
   document.body.classList.remove('viewer-open');
 
@@ -1580,6 +1724,7 @@ async function jumpToRelatedItem(targetCategoryId, targetItemId) {
 
 async function switchCategory(categoryId, options = {}) {
   stopVoiceAudio();
+  const reqId = ++state.categoryReqSeq;
   const cfg = store.getCategoryConfig(categoryId);
   const changed = state.categoryId !== cfg.id;
   state.categoryId = cfg.id;
@@ -1592,12 +1737,19 @@ async function switchCategory(categoryId, options = {}) {
 
   try {
     if (options.forceReload) store.cache.delete(cfg.id);
-    await store.loadCategory(cfg.id);
+    if (!store.cache.has(cfg.id)) {
+      renderFilterRibbon();
+      renderLoadingStage(cfg.title);
+    }
+    await store.loadCategory(cfg.id, { forceReload: Boolean(options.forceReload) });
+    if (reqId !== state.categoryReqSeq) return;
+
     renderFilterRibbon();
     renderGallery();
 
     if (options.openItemId) openViewer(cfg.id, options.openItemId, options.openTab || null);
   } catch (err) {
+    if (reqId !== state.categoryReqSeq) return;
     renderFilterRibbon();
     renderErrorStage(err);
   }
@@ -1607,7 +1759,15 @@ async function toggleGlobalScope() {
   state.globalScope = !state.globalScope;
   dom.globalScopeBtn.setAttribute('aria-pressed', String(state.globalScope));
   if (state.globalScope) {
-    await store.loadAllCategories();
+    const hasUnloaded = store.categories.some((c) => !store.cache.has(c.id));
+    if (hasUnloaded) {
+      dom.resultCount.textContent = '正在同步全库六大板块索引…';
+    }
+    try {
+      await store.loadAllCategories();
+    } catch (err) {
+      showToast(err?.message || '全库索引同步受阻，请稍后重试');
+    }
   }
   renderFilterRibbon();
   renderGallery();
@@ -1646,7 +1806,11 @@ function bindEvents() {
     state.keyword = dom.searchInput.value;
     dom.searchClearBtn.hidden = state.keyword.length === 0;
     if (state.globalScope && state.keyword.trim()) {
-      await store.loadAllCategories();
+      try {
+        await store.loadAllCategories();
+      } catch (err) {
+        showToast(err?.message || '全库索引同步受阻，请稍后重试');
+      }
     }
     renderFilterRibbon();
     renderGallery();
@@ -1795,6 +1959,16 @@ function bindEvents() {
       state.viewer.fontSize = next;
       localStorage.setItem('hsr_reader_font_size', String(next));
       document.documentElement.style.setProperty('--reader-font-size', `${next}px`);
+      return;
+    }
+
+    if (e.target.closest('#retry-detail-btn') && state.viewer.item) {
+      const targetItem = state.viewer.item;
+      const targetCat = targetItem._categoryId || state.categoryId;
+      state.viewer.detailLoading = true;
+      state.viewer.detailError = '';
+      updateViewerCurtainAndRail(false);
+      loadViewerDetailSafe(targetCat, targetItem.id, state.viewerReqSeq, { forceReload: true });
       return;
     }
 

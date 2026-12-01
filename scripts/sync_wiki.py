@@ -35,6 +35,7 @@ if hasattr(sys.stderr, "reconfigure"):
 
 ROOT_DIR = Path(__file__).resolve().parent.parent
 DATA_DIR = ROOT_DIR / "data"
+DETAILS_DIR = DATA_DIR / "details"
 CACHE_DIR = ROOT_DIR / ".cache" / "raw_wiki"
 ICON_DIR = ROOT_DIR / "assets" / "icons"
 
@@ -1282,10 +1283,139 @@ def parse_item(row: dict, detail: dict, channel_id: int, group_label: str) -> di
     }
 
 
-def write_json_atomic(path: Path, payload: dict) -> None:
-    """原子写入 UTF-8 无 BOM JSON 文件。"""
+def write_json_atomic(path: Path, payload: dict, compact: bool = True) -> None:
+    """原子写入 UTF-8 无 BOM JSON 文件（默认使用紧凑格式减小网络传输体积）。"""
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
+    if compact:
+        text = json.dumps(payload, ensure_ascii=False, separators=(",", ":"))
+    else:
+        text = json.dumps(payload, ensure_ascii=False, indent=2)
+    path.write_text(text, encoding="utf-8")
+
+
+def split_character_record(char_rec: dict) -> tuple[dict, dict]:
+    """将完整角色档案拆分为首屏轻量索引摘要与按需加载的详情分片。"""
+    skills = char_rec.get("skills") or []
+    traces = char_rec.get("traces") or []
+    eidolons = char_rec.get("eidolons") or []
+    stories = char_rec.get("stories") or []
+    voices = char_rec.get("voices") or []
+    videos = char_rec.get("videos") or []
+
+    extra_tokens: list[str] = []
+    seen_tokens: set[str] = set()
+
+    def _add_token(val: str) -> None:
+        tok = (val or "").strip()
+        if tok and tok not in seen_tokens:
+            seen_tokens.add(tok)
+            extra_tokens.append(tok)
+
+    for s in skills:
+        _add_token(s.get("name", ""))
+        for ent in s.get("entries") or []:
+            _add_token(ent.get("subTitle", ""))
+    for t in traces:
+        _add_token(t.get("name", ""))
+    for e in eidolons:
+        _add_token(e.get("name", ""))
+    for st in stories:
+        _add_token(st.get("title", ""))
+    for vd in videos:
+        _add_token(vd.get("name", ""))
+
+    has_anims = any(ent.get("demoAnim") for s in skills for ent in (s.get("entries") or []))
+    cid_str = char_rec["id"]
+
+    summary_obj = {
+        "id": cid_str,
+        "contentId": char_rec.get("contentId"),
+        "avatarId": char_rec.get("avatarId"),
+        "name": char_rec.get("name", ""),
+        "rarity": char_rec.get("rarity", 4),
+        "path": char_rec.get("path", ""),
+        "pathLabel": char_rec.get("pathLabel", ""),
+        "element": char_rec.get("element", ""),
+        "elementLabel": char_rec.get("elementLabel", ""),
+        "faction": char_rec.get("faction", ""),
+        "world": char_rec.get("world", ""),
+        "titanAuthority": char_rec.get("titanAuthority", ""),
+        "roleTag": char_rec.get("roleTag", ""),
+        "releaseDate": char_rec.get("releaseDate", ""),
+        "isEnhanced": bool(char_rec.get("isEnhanced")),
+        "isPurePortrait": bool(char_rec.get("isPurePortrait")),
+        "cardImage": char_rec.get("cardImage", ""),
+        "fallbackCardImage": char_rec.get("fallbackCardImage", ""),
+        "figureImage": char_rec.get("figureImage", ""),
+        "avatarIcon": char_rec.get("avatarIcon", ""),
+        "cv": char_rec.get("cv") or {},
+        "summary": char_rec.get("summary", ""),
+        "detailUrl": f"./data/details/characters/{cid_str}.json",
+        "hasSkills": bool(skills),
+        "hasEidolons": bool(eidolons),
+        "storyCount": len(stories),
+        "voiceCount": len(voices),
+        "hasMedia": bool(videos or has_anims),
+        "searchExtra": " ".join(extra_tokens),
+    }
+
+    detail_obj = {
+        "id": cid_str,
+        "stats80": char_rec.get("stats80") or {},
+        "materials": char_rec.get("materials") or [],
+        "skills": skills,
+        "traces": traces,
+        "eidolons": eidolons,
+        "relations": char_rec.get("relations") or {"lightcones": [], "relics": []},
+        "gallery": char_rec.get("gallery") or [],
+        "videos": videos,
+        "infoList": char_rec.get("infoList") or [],
+        "summary": char_rec.get("summary", ""),
+        "stories": stories,
+        "voices": voices,
+    }
+    return summary_obj, detail_obj
+
+
+def split_book_record(book_rec: dict) -> tuple[dict, dict]:
+    """将完整书籍拆分为列表检索摘要与正文分卷详情分片。"""
+    volumes = book_rec.get("volumes") or []
+    bid_str = book_rec["id"]
+    summary_obj = {
+        "id": bid_str,
+        "contentId": book_rec.get("contentId"),
+        "name": book_rec.get("name", ""),
+        "rarity": book_rec.get("rarity", 3),
+        "world": book_rec.get("world", ""),
+        "obtain": book_rec.get("obtain", ""),
+        "summary": book_rec.get("summary", ""),
+        "cardImage": book_rec.get("cardImage", ""),
+        "figureImage": book_rec.get("figureImage", ""),
+        "volumeCount": len(volumes),
+        "volumeTitles": [v.get("title", "") for v in volumes if v.get("title")],
+        "detailUrl": f"./data/details/books/{bid_str}.json",
+    }
+    detail_obj = {
+        "id": bid_str,
+        "volumes": volumes,
+    }
+    return summary_obj, detail_obj
+
+
+def write_detail_shards(category_key: str, detail_records: list[dict]) -> int:
+    """将详情分片写入 data/details/<category>/ 并清理已下线的旧分片文件。"""
+    shard_dir = DETAILS_DIR / category_key
+    shard_dir.mkdir(parents=True, exist_ok=True)
+    valid_names: set[str] = set()
+    for rec in detail_records:
+        fname = f"{rec['id']}.json"
+        valid_names.add(fname)
+        write_json_atomic(shard_dir / fname, rec, compact=True)
+
+    for existing in shard_dir.glob("*.json"):
+        if existing.name not in valid_names:
+            existing.unlink()
+    return len(detail_records)
 
 
 def build_content_index(json_path: Path) -> dict[int, dict]:
@@ -1347,6 +1477,10 @@ def main() -> int:
             parse_character(r, char_details[int(r["content_id"])], lc_index, relic_index, item_name_index)
             for r in char_rows
         ]
+        char_pairs = [split_character_record(c) for c in characters]
+        char_summaries = [p[0] for p in char_pairs]
+        char_detail_shards = [p[1] for p in char_pairs]
+        write_detail_shards("characters", char_detail_shards)
         write_json_atomic(
             DATA_DIR / "characters.json",
             {
@@ -1355,11 +1489,13 @@ def main() -> int:
                     "title": "角色",
                     "source": "米游社·星穹铁道观测枢",
                     "updatedAt": now_iso,
-                    "synced": len(characters),
+                    "synced": len(char_summaries),
                     "totalAvailable": len(char_rows),
+                    "sharded": True,
                 },
-                "items": characters,
+                "items": char_summaries,
             },
+            compact=True,
         )
         meta_path = DATA_DIR / "meta.json"
         if meta_path.exists():
@@ -1367,12 +1503,13 @@ def main() -> int:
             meta_payload["updatedAt"] = now_iso
             meta_payload.setdefault("counts", {})["characters"] = {
                 "title": "角色",
-                "synced": len(characters),
+                "synced": len(char_summaries),
                 "totalAvailable": len(char_rows),
             }
-            meta_payload["latestCharacters"] = [c["name"] for c in characters[:10]]
-            write_json_atomic(meta_path, meta_payload)
-        print(f"[完成] 已深度重洗 {len(characters)} 名角色全量数据 -> data/characters.json")
+            meta_payload["latestCharacters"] = [c["name"] for c in char_summaries[:10]]
+            meta_payload["shardedCategories"] = ["characters", "books"]
+            write_json_atomic(meta_path, meta_payload, compact=False)
+        print(f"[完成] 已深度重洗 {len(char_summaries)} 名角色摘要与详情分片 -> data/characters.json & data/details/characters/")
         return 0
 
     lc_rows = by_id[19]["list"]
@@ -1433,33 +1570,45 @@ def main() -> int:
     curios = parse_all_curios(curio_details)
     books = [parse_book(r, book_details[int(r["content_id"])]) for r in book_rows]
 
+    char_pairs = [split_character_record(c) for c in characters]
+    char_summaries = [p[0] for p in char_pairs]
+    write_detail_shards("characters", [p[1] for p in char_pairs])
+
+    book_pairs = [split_book_record(b) for b in books]
+    book_summaries = [p[0] for p in book_pairs]
+    write_detail_shards("books", [p[1] for p in book_pairs])
+
     mode_str = "all" if args.all else "standard"
 
     datasets = {
-        "characters": (characters, len(char_rows), "角色"),
-        "lightcones": (lightcones, len(lc_rows), "光锥"),
-        "relics": (relics, len(relic_rows), "遗器"),
-        "curios": (curios, len(curios), "奇物"),
-        "books": (books, len(book_rows_all), "书籍"),
-        "items": (items, total_items_avail, "道具"),
+        "characters": (char_summaries, len(char_rows), "角色", True),
+        "lightcones": (lightcones, len(lc_rows), "光锥", False),
+        "relics": (relics, len(relic_rows), "遗器", False),
+        "curios": (curios, len(curios), "奇物", False),
+        "books": (book_summaries, len(book_rows_all), "书籍", True),
+        "items": (items, total_items_avail, "道具", False),
     }
 
     counts_meta = {}
-    for key, (rows_out, total_avail, title) in datasets.items():
+    for key, (rows_out, total_avail, title, sharded) in datasets.items():
         counts_meta[key] = {"title": title, "synced": len(rows_out), "totalAvailable": total_avail}
+        meta_obj = {
+            "category": key,
+            "title": title,
+            "source": "米游社·星穹铁道观测枢",
+            "updatedAt": now_iso,
+            "synced": len(rows_out),
+            "totalAvailable": total_avail,
+        }
+        if sharded:
+            meta_obj["sharded"] = True
         write_json_atomic(
             DATA_DIR / f"{key}.json",
             {
-                "meta": {
-                    "category": key,
-                    "title": title,
-                    "source": "米游社·星穹铁道观测枢",
-                    "updatedAt": now_iso,
-                    "synced": len(rows_out),
-                    "totalAvailable": total_avail,
-                },
+                "meta": meta_obj,
                 "items": rows_out,
             },
+            compact=True,
         )
 
     meta_payload = {
@@ -1467,12 +1616,13 @@ def main() -> int:
         "iconSource": "sr.yatta.moe 官方原版 UI 透明图标",
         "updatedAt": now_iso,
         "mode": mode_str,
+        "shardedCategories": ["characters", "books"],
         "counts": counts_meta,
-        "latestCharacters": [c["name"] for c in characters[:10]],
+        "latestCharacters": [c["name"] for c in char_summaries[:10]],
     }
-    write_json_atomic(DATA_DIR / "meta.json", meta_payload)
+    write_json_atomic(DATA_DIR / "meta.json", meta_payload, compact=False)
 
-    print("\n[完成] 真实数据已同步至 data/ 目录：")
+    print("\n[完成] 真实数据已同步至 data/ 目录（紧凑分片格式）：")
     for k, v in counts_meta.items():
         print(f"  - {v['title']} ({k}.json): {v['synced']} / {v['totalAvailable']} 条")
     print("  - 最新角色:", "、".join(meta_payload["latestCharacters"][:6]))

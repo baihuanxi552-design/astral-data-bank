@@ -951,6 +951,138 @@ body.viewer-open {
   color: var(--champagne);
 }
 
+.stage-loading {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  padding: 8px 0;
+}
+
+.stage-loading p {
+  margin-bottom: 0;
+}
+
+/* 星穹菱形加载符（无圆角药丸，旋转金线菱形外框 + 呼吸星芒） */
+.astral-diamond-loader {
+  position: relative;
+  width: 34px;
+  height: 34px;
+  display: grid;
+  place-items: center;
+  color: var(--champagne);
+  font-size: 15px;
+  margin-bottom: 4px;
+}
+
+.astral-diamond-loader::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border: 1px solid rgba(235, 208, 150, 0.72);
+  transform: rotate(45deg);
+  animation: astralDiamondSpin 2.6s linear infinite;
+}
+
+.astral-diamond-loader span {
+  animation: astralStarPulse 1.5s ease-in-out infinite;
+}
+
+.astral-diamond-loader--sm {
+  width: 20px;
+  height: 20px;
+  font-size: 10px;
+  margin-bottom: 0;
+  flex-shrink: 0;
+}
+
+@keyframes astralDiamondSpin {
+  0% {
+    transform: rotate(45deg);
+  }
+  100% {
+    transform: rotate(405deg);
+  }
+}
+
+@keyframes astralStarPulse {
+  0%, 100% {
+    opacity: 0.45;
+    transform: scale(0.86);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.1);
+  }
+}
+
+/* 详情右侧悬浮幕布加载占位与内联重试态 */
+.curtain-loading {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  padding: 10px 0 18px;
+}
+
+.curtain-loading__head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: var(--champagne);
+  font-size: 13.5px;
+  letter-spacing: 0.05em;
+}
+
+.curtain-skeleton-lines {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.curtain-skeleton-line {
+  display: block;
+  height: 11px;
+  background: linear-gradient(
+    90deg,
+    rgba(255, 255, 255, 0.04) 0%,
+    rgba(235, 208, 150, 0.14) 50%,
+    rgba(255, 255, 255, 0.04) 100%
+  );
+  background-size: 200% 100%;
+  animation: curtainSkeletonShimmer 1.6s ease-in-out infinite;
+}
+
+@keyframes curtainSkeletonShimmer {
+  0% {
+    background-position: 100% 0;
+  }
+  100% {
+    background-position: -100% 0;
+  }
+}
+
+.curtain-error {
+  padding: 18px 0 18px 18px;
+  border-left: 2px solid rgba(246, 134, 148, 0.72);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.curtain-error__title {
+  font-family: var(--font-serif);
+  font-size: 16px;
+  color: var(--ivory);
+}
+
+.curtain-error__desc {
+  margin: 0;
+  font-size: 13.5px;
+  color: var(--text-sub);
+  line-height: 1.65;
+}
+
 .site-footer {
   margin-top: auto;
   border-top: 1px solid var(--hairline-faint);
@@ -3141,7 +3273,10 @@ mark.search-hit {
 
 @media (prefers-reduced-motion: reduce) {
   .astral-bg__dust,
-  .stage-hero__img {
+  .stage-hero__img,
+  .astral-diamond-loader::before,
+  .astral-diamond-loader span,
+  .curtain-skeleton-line {
     animation: none !important;
   }
 }

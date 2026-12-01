@@ -102,6 +102,54 @@ export function getElementMeta(elementId, fallbackLabel = '') {
   return { id: elementId, label: fallbackLabel || elementId, icon: '' };
 }
 
+/** 带超时控制与指数退避重试的 JSON 拉取工具 */
+async function fetchJsonWithRetry(url, { retries = 3, timeoutMs = 15000, forceReload = false } = {}) {
+  if (window.location.protocol === 'file:') {
+    const e = new Error('本地 file:// 协议无法发起 fetch 请求，请通过本地静态服务打开页面。');
+    e.code = 'FILE_PROTOCOL';
+    throw e;
+  }
+
+  const delays = [400, 1000, 2000];
+  let lastErr = null;
+
+  for (let attempt = 0; attempt <= retries; attempt += 1) {
+    const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    const timer = controller ? setTimeout(() => controller.abort(), timeoutMs) : null;
+    try {
+      const res = await fetch(url, {
+        cache: forceReload ? 'reload' : 'default',
+        signal: controller ? controller.signal : undefined,
+      });
+      if (!res.ok) {
+        const err = new Error(`HTTP ${res.status}`);
+        err.status = res.status;
+        // 4xx（除 429 外）通常为资源不存在，无需重复退避重试
+        if (res.status < 500 && res.status !== 429) {
+          throw err;
+        }
+        throw err;
+      }
+      return await res.json();
+    } catch (err) {
+      lastErr = err;
+      const nonRetryable = err && typeof err.status === 'number' && err.status < 500 && err.status !== 429;
+      if (nonRetryable || attempt >= retries) {
+        break;
+      }
+      const waitMs = delays[Math.min(attempt, delays.length - 1)];
+      await new Promise((resolve) => setTimeout(resolve, waitMs));
+    } finally {
+      if (timer) clearTimeout(timer);
+    }
+  }
+
+  if (lastErr && typeof lastErr.status === 'number' && lastErr.status < 500 && lastErr.status !== 429) {
+    throw new Error(`档案资源请求失败（${lastErr.message}）`);
+  }
+  throw new Error(`档案数据读取超时或连接中断，已自动重试 ${retries} 次，请点击重新加载`);
+}
+
 /** 构造可供全文检索的扁平文本索引 */
 function buildSearchIndex(item) {
   const parts = [
@@ -113,6 +161,7 @@ function buildSearchIndex(item) {
     item.pathLabel,
     item.elementLabel,
     item.summary,
+    item.searchExtra,
     item.skillName,
     item.skillDesc,
     item.story,
@@ -122,6 +171,9 @@ function buildSearchIndex(item) {
     item.itemGroup,
     item.subCategory,
   ];
+  if (Array.isArray(item.volumeTitles)) {
+    parts.push(...item.volumeTitles);
+  }
   if (item.cv && typeof item.cv === 'object') {
     parts.push(...Object.values(item.cv));
   }
@@ -167,6 +219,7 @@ export class DataBankStore {
     this.categoryMap = new Map(CATEGORY_CONFIG.map((c) => [c.id, c]));
     this.cache = new Map();
     this.pending = new Map();
+    this.detailPending = new Map();
     this.meta = null;
   }
 
@@ -177,50 +230,81 @@ export class DataBankStore {
   async loadMeta() {
     if (this.meta) return this.meta;
     try {
-      const res = await fetch('./data/meta.json', { cache: 'no-cache' });
-      if (res.ok) {
-        this.meta = await res.json();
-      }
+      this.meta = await fetchJsonWithRetry('./data/meta.json', { retries: 2, timeoutMs: 8000 });
     } catch {
       // meta.json 为可选展示信息，加载失败不影响主业务
     }
     return this.meta;
   }
 
-  async loadCategory(categoryId) {
+  async loadCategory(categoryId, { forceReload = false } = {}) {
+    if (forceReload) {
+      this.cache.delete(categoryId);
+    }
     if (this.cache.has(categoryId)) return this.cache.get(categoryId);
-    if (this.pending.has(categoryId)) return this.pending.get(categoryId);
+    if (!forceReload && this.pending.has(categoryId)) return this.pending.get(categoryId);
 
     const cfg = this.getCategoryConfig(categoryId);
     const task = (async () => {
       try {
-        const res = await fetch(cfg.dataUrl, { cache: 'no-cache' });
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        const payload = await res.json();
+        const payload = await fetchJsonWithRetry(cfg.dataUrl, {
+          retries: 3,
+          timeoutMs: 18000,
+          forceReload,
+        });
         const rawItems = Array.isArray(payload.items) ? payload.items : [];
-        const items = rawItems.map((it) => ({
-          ...it,
-          _categoryId: cfg.id,
-          _categoryTitle: cfg.title,
-          _cardShape: cfg.cardShape,
-          _searchText: buildSearchIndex(it),
-        }));
+        const items = rawItems.map((it) => {
+          const entry = {
+            ...it,
+            _categoryId: cfg.id,
+            _categoryTitle: cfg.title,
+            _cardShape: cfg.cardShape,
+            _detailLoaded: !it.detailUrl,
+          };
+          entry._searchText = buildSearchIndex(entry);
+          return entry;
+        });
         const record = { meta: payload.meta || {}, items };
         this.cache.set(categoryId, record);
         return record;
-      } catch (err) {
-        if (window.location.protocol === 'file:') {
-          const e = new Error('本地 file:// 协议无法发起 fetch 请求，请通过本地静态服务打开页面。');
-          e.code = 'FILE_PROTOCOL';
-          throw e;
-        }
-        throw err;
       } finally {
         this.pending.delete(categoryId);
       }
     })();
 
     this.pending.set(categoryId, task);
+    return task;
+  }
+
+  async loadItemDetail(categoryId, itemId, { forceReload = false } = {}) {
+    const item = this.findItem(categoryId, itemId);
+    if (!item) return null;
+    if (!item.detailUrl || (item._detailLoaded && !forceReload)) return item;
+
+    const key = `${categoryId}:${itemId}`;
+    if (!forceReload && this.detailPending.has(key)) {
+      return this.detailPending.get(key);
+    }
+
+    const task = (async () => {
+      try {
+        const detail = await fetchJsonWithRetry(item.detailUrl, {
+          retries: 3,
+          timeoutMs: 15000,
+          forceReload,
+        });
+        if (detail && typeof detail === 'object') {
+          Object.assign(item, detail);
+        }
+        item._detailLoaded = true;
+        item._searchText = buildSearchIndex(item);
+        return item;
+      } finally {
+        this.detailPending.delete(key);
+      }
+    })();
+
+    this.detailPending.set(key, task);
     return task;
   }
 
