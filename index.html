@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="referrer" content="no-referrer" />
+  <meta name="theme-color" content="#090c16" />
+  <link
+    rel="icon"
+    type="image/svg+xml"
+    href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' fill='%23090c16'/%3E%3Ccircle cx='20' cy='20' r='14' fill='none' stroke='%23ebd096' stroke-width='1.4'/%3E%3Cpath d='M20 6L22.6 17.4L34 20L22.6 22.6L20 34L17.4 22.6L6 20L17.4 17.4L20 6Z' fill='%23f6f4ef'/%3E%3C/svg%3E"
+  />
+  <title>星穹智库 — 崩坏：星穹铁道全量设定集与沉浸式考据馆</title>
+  <meta
+    name="description"
+    content="星穹智库：收录《崩坏：星穹铁道》官方角色档案、光锥图鉴、遗器考据、模拟宇宙奇物、书籍阅读物与消耗品任务道具。"
+  />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;600;700&family=Noto+Serif+SC:wght@500;600;700&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="./css/theme.css" />
+</head>
+<body>
+  <!-- 深空星海背景层（通透星云光晕 + 极细星尘微光 + 斜向星轨弧线） -->
+  <div class="astral-bg" aria-hidden="true">
+    <div class="astral-bg__glow"></div>
+    <div class="astral-bg__dust"></div>
+    <svg class="astral-bg__arcs" viewBox="0 0 1440 900" fill="none" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid slice">
+      <circle cx="1190" cy="120" r="560" stroke="#ebd096" stroke-opacity="0.11" stroke-width="0.9" />
+      <circle cx="1190" cy="120" r="420" stroke="#ffffff" stroke-opacity="0.06" stroke-width="0.7" stroke-dasharray="4 10" />
+      <circle cx="180" cy="820" r="480" stroke="#8cb4ff" stroke-opacity="0.08" stroke-width="0.9" />
+      <path d="M-120 660 Q 580 340 1560 470" stroke="#ebd096" stroke-opacity="0.09" stroke-width="0.8" />
+    </svg>
+  </div>
+
+  <div class="app-shell">
+    <!-- 通透无框顶部栏 -->
+    <header class="topbar">
+      <div class="topbar__inner">
+        <a href="#characters" class="brand" id="brand-home-link" aria-label="返回星穹智库首页">
+          <span class="brand__star" aria-hidden="true">✦</span>
+          <span class="brand__name">星穹智库</span>
+        </a>
+
+        <!-- 六大板块居中导航（无药丸，纯白高亮 + 顶部微星芒 + 底部金光条） -->
+        <nav class="nav-tabs" id="nav-tabs" role="tablist" aria-label="智库图鉴板块"></nav>
+
+        <!-- 右侧锋利底线检索框 + 微切角全库切换键 -->
+        <div class="search-cluster">
+          <div class="search-bar" id="search-pill">
+            <svg class="search-bar__icon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <circle cx="10.5" cy="10.5" r="6" stroke="currentColor" stroke-width="1.6" />
+              <path d="M15 15L20 20" stroke="currentColor" stroke-width="1.7" />
+            </svg>
+            <input
+              type="search"
+              id="search-input"
+              class="search-bar__input"
+              placeholder="检索角色、光锥、典籍或正文…"
+              autocomplete="off"
+              spellcheck="false"
+              aria-label="检索智库"
+            />
+            <button
+              type="button"
+              id="search-clear-btn"
+              class="search-bar__clear"
+              title="清空检索"
+              aria-label="清空检索"
+              hidden
+            >×</button>
+            <kbd class="search-bar__kbd" id="search-kbd-hint">Ctrl K</kbd>
+          </div>
+
+          <button
+            type="button"
+            id="global-scope-btn"
+            class="scope-toggle"
+            aria-pressed="false"
+            title="开启后将在全部六大板块中联合检索"
+          >
+            <span class="scope-toggle__diamond" aria-hidden="true">◇</span>
+            <span class="scope-toggle__text">全库</span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- 典藏陈列馆画廊主舞台 -->
+    <main class="gallery-stage">
+      <!-- 去重轻量化筛选条（直接悬浮在星海背景之上，无外框包裹） -->
+      <section class="filter-ribbon" id="filter-ribbon" aria-label="筛选与排序">
+        <div class="filter-ribbon__groups" id="filter-groups"></div>
+        <div class="filter-ribbon__right">
+          <span class="ribbon-count" id="result-count"></span>
+          <select id="sort-select" class="ribbon-sort" aria-label="排序方式">
+            <option value="default">最新收录</option>
+            <option value="rarity-desc">星级优先</option>
+            <option value="name-asc">名称排序</option>
+          </select>
+        </div>
+      </section>
+
+      <!-- 全宽画廊网格容器（卡片完全由 JS 动态加载 data/*.json 渲染） -->
+      <section class="gallery-grid" id="gallery-grid" aria-label="图鉴画廊"></section>
+
+      <!-- 分批加载更多区 -->
+      <div class="load-more-bar" id="load-more-bar" hidden>
+        <button type="button" class="btn-astral-line" id="load-more-btn">加载更多档案</button>
+        <span class="load-more-hint" id="load-more-hint"></span>
+      </div>
+
+      <!-- 空态 / 本地协议提示容器 -->
+      <section class="stage-state" id="stage-state" hidden></section>
+    </main>
+
+    <!-- 低调底部注记 -->
+    <footer class="site-footer">
+      <div class="site-footer__inner">
+        <span>✦ 星穹智库 · 非盈利玩家同人设定考据馆</span>
+        <span id="footer-meta-info">游戏内文本、设定与图像版权归属 miHoYo / HoYoverse 所有</span>
+      </div>
+    </footer>
+  </div>
+
+  <!-- =========================================================================
+       全屏无缝游戏内舞台（100vw × 100vh，三层动态背景 + 竖向星芒轨 + 破框立绘 + 悬浮渐变幕布）
+       ========================================================================= -->
+  <div
+    class="detail-viewer"
+    id="detail-viewer"
+    data-theme="gold"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="viewer-title"
+    hidden
+  >
+    <!-- 三层电影级动态舞台背景 -->
+    <div class="stage-bg" id="viewer-backdrop" aria-hidden="true">
+      <img class="stage-bg__art" id="viewer-backdrop-art" alt="" referrerpolicy="no-referrer" />
+      <div class="stage-bg__atmosphere"></div>
+      <div class="stage-bg__watermark" id="stage-bg-watermark"></div>
+      <svg class="stage-bg__arcs" viewBox="0 0 1440 900" fill="none" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid slice">
+        <circle cx="520" cy="460" r="390" stroke="#ebd096" stroke-opacity="0.09" stroke-width="0.9" />
+        <circle cx="520" cy="460" r="295" stroke="#ffffff" stroke-opacity="0.055" stroke-width="0.7" stroke-dasharray="3 9" />
+        <path d="M-80 790 Q 440 430 1420 120" stroke="#ebd096" stroke-opacity="0.11" stroke-width="0.85" />
+        <path d="M40 160 Q 520 510 1480 720" stroke="#ffffff" stroke-opacity="0.05" stroke-width="0.7" />
+      </svg>
+      <canvas class="stage-bg__particles" id="viewer-particles-canvas"></canvas>
+    </div>
+
+    <div class="stage-shell">
+      <!-- 顶部极简浮层返回与切角色控制条 -->
+      <div class="stage-topbar">
+        <div class="stage-topbar__left">
+          <button type="button" class="stage-back-btn" id="viewer-back-btn" aria-label="返回智库画廊">
+            <span class="stage-back-btn__arrow" aria-hidden="true">‹</span>
+            <span>返回智库</span>
+          </button>
+          <span class="stage-topbar__sep" aria-hidden="true"></span>
+          <span class="stage-topbar__crumb" id="viewer-crumb"></span>
+        </div>
+
+        <div class="stage-topbar__btns">
+          <button type="button" class="stage-icon-btn" id="viewer-prev-btn" title="上一位 (←)" aria-label="上一位">
+            ‹
+          </button>
+          <button type="button" class="stage-icon-btn" id="viewer-next-btn" title="下一位 (→)" aria-label="下一位">
+            ›
+          </button>
+          <button type="button" class="stage-icon-btn stage-icon-btn--close" id="viewer-close-btn" title="关闭 (Esc)" aria-label="关闭">
+            ×
+          </button>
+        </div>
+      </div>
+
+      <!-- 全屏三列无缝舞台容器：左 竖向星芒轨 | 中 无边框破框立绘与电影字幕 | 右 半透明渐变悬浮幕布 -->
+      <div class="stage-body" id="viewer-body"></div>
+    </div>
+  </div>
+
+  <!-- 轻量复制成功提示 -->
+  <div class="copy-toast" id="copy-toast" hidden>已复制出处引用至剪贴板</div>
+
+  <!-- 高清立绘全屏鉴赏灯箱 -->
+  <div class="art-lightbox" id="art-lightbox" role="dialog" aria-modal="true" hidden>
+    <button type="button" class="art-lightbox__close" id="lightbox-close-btn" aria-label="退出全屏鉴赏">×</button>
+    <img class="art-lightbox__img" id="lightbox-img" alt="" referrerpolicy="no-referrer" />
+    <div class="art-lightbox__caption" id="lightbox-caption"></div>
+  </div>
+
+  <script type="module" src="./js/app.js"></script>
+</body>
+</html>

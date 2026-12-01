@@ -1,0 +1,50 @@
+{
+  "source": "米游社·星穹铁道观测枢官方实时 API",
+  "iconSource": "sr.yatta.moe 官方原版 UI 透明图标",
+  "updatedAt": "2026-12-01 12:45:32",
+  "mode": "all",
+  "counts": {
+    "characters": {
+      "title": "角色",
+      "synced": 101,
+      "totalAvailable": 101
+    },
+    "lightcones": {
+      "title": "光锥",
+      "synced": 172,
+      "totalAvailable": 172
+    },
+    "relics": {
+      "title": "遗器",
+      "synced": 64,
+      "totalAvailable": 64
+    },
+    "curios": {
+      "title": "奇物",
+      "synced": 260,
+      "totalAvailable": 260
+    },
+    "books": {
+      "title": "书籍",
+      "synced": 689,
+      "totalAvailable": 689
+    },
+    "items": {
+      "title": "道具",
+      "synced": 1499,
+      "totalAvailable": 1499
+    }
+  },
+  "latestCharacters": [
+    "星神★阿哈",
+    "银狼LV.999",
+    "火花",
+    "爻光",
+    "耀嘉音",
+    "艾莲",
+    "黄泉",
+    "丹恒•饮月",
+    "景元",
+    "真珠"
+  ]
+}

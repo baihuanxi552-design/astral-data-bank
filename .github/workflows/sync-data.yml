@@ -1,0 +1,63 @@
+name: Sync HSR Wiki Data
+
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "数据同步范围"
+        required: true
+        default: "all"
+        type: choice
+        options:
+          - all
+          - standard
+  schedule:
+    # 每周三北京时间 12:00 (UTC 04:00) 定时巡检更新
+    - cron: "0 4 * * 3"
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    outputs:
+      changed: ${{ steps.commit_step.outputs.changed }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Sync data from official API
+        run: |
+          if [ "${{ github.event.inputs.mode || 'all' }}" = "all" ]; then
+            python -X utf8 scripts/sync_wiki.py --all
+          else
+            python -X utf8 scripts/sync_wiki.py
+          fi
+
+      - name: Commit updated data files
+        id: commit_step
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/ assets/icons/
+          if git diff --staged --quiet; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+            echo "无新增或变更数据，跳过提交。"
+          else
+            git commit -m "chore(data): 自动同步米游社观测枢官方最新数据"
+            git push
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          fi
+
+  deploy:
+    needs: sync
+    if: needs.sync.outputs.changed == 'true'
+    uses: ./.github/workflows/deploy-pages.yml
