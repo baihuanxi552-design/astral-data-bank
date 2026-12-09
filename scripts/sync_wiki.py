@@ -16,6 +16,7 @@ import html as html_lib
 import json
 import os
 from pathlib import Path
+import random
 import re
 import sys
 import threading
@@ -47,9 +48,13 @@ MHY_HEADERS = {
         "AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
     ),
     "Referer": "https://bbs.mihoyo.com/",
+    "Connection": "close",
+    "Accept-Encoding": "identity",
 }
 YATTA_HEADERS = {
     "User-Agent": MHY_HEADERS["User-Agent"],
+    "Connection": "close",
+    "Accept-Encoding": "identity",
 }
 
 # 中文数字序号映射
@@ -137,8 +142,8 @@ _rate_lock = threading.Lock()
 _last_net_ts = 0.0
 
 
-def throttled_request(url: str, headers: dict[str, str], timeout: int = 20, retries: int = 3) -> bytes:
-    """带线程级轻量节流与退避重试的 HTTP GET 请求。"""
+def throttled_request(url: str, headers: dict[str, str], timeout: int = 25, retries: int = 6) -> bytes:
+    """带线程级轻量节流与抗断流指数退避重试的 HTTP GET 请求。"""
     global _last_net_ts
     last_err: Exception | None = None
     for attempt in range(retries):
@@ -152,9 +157,15 @@ def throttled_request(url: str, headers: dict[str, str], timeout: int = 20, retr
             req = urllib.request.Request(url, headers=headers)
             with urllib.request.urlopen(req, timeout=timeout) as resp:
                 return resp.read()
+        except urllib.error.HTTPError as exc:
+            last_err = exc
+            if 400 <= exc.code < 500 and exc.code not in (408, 429):
+                break
         except Exception as exc:
             last_err = exc
-            time.sleep(0.4 * (attempt + 1))
+        if attempt < retries - 1:
+            delay = min(12.0, 1.5 * (2 ** attempt)) + random.uniform(0.0, 0.5)
+            time.sleep(delay)
     raise RuntimeError(f"请求失败 ({url}): {last_err}")
 
 
