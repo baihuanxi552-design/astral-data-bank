@@ -12,6 +12,7 @@ from __future__ import annotations
 import argparse
 import concurrent.futures
 from datetime import datetime, timezone, timedelta
+import gzip
 import html as html_lib
 import json
 import os
@@ -49,12 +50,12 @@ MHY_HEADERS = {
     ),
     "Referer": "https://bbs.mihoyo.com/",
     "Connection": "close",
-    "Accept-Encoding": "identity",
+    "Accept-Encoding": "gzip",
 }
 YATTA_HEADERS = {
     "User-Agent": MHY_HEADERS["User-Agent"],
     "Connection": "close",
-    "Accept-Encoding": "identity",
+    "Accept-Encoding": "gzip",
 }
 
 # 中文数字序号映射
@@ -156,7 +157,10 @@ def throttled_request(url: str, headers: dict[str, str], timeout: int = 25, retr
         try:
             req = urllib.request.Request(url, headers=headers)
             with urllib.request.urlopen(req, timeout=timeout) as resp:
-                return resp.read()
+                raw = resp.read()
+                if (resp.headers.get("Content-Encoding") or "").lower() == "gzip":
+                    raw = gzip.decompress(raw)
+                return raw
         except urllib.error.HTTPError as exc:
             last_err = exc
             if 400 <= exc.code < 500 and exc.code not in (408, 429):
@@ -287,25 +291,43 @@ def parse_element_from_tags(tags: list[str]) -> tuple[str, str]:
 
 
 def fetch_details_batch(content_ids: list[int], refresh: bool = False, label: str = "条目") -> dict[int, dict]:
-    """多线程并发拉取详情接口并缓存。"""
+    """多线程并发拉取详情接口并缓存（含单条容错与超阈值熔断保护）。"""
     results: dict[int, dict] = {}
+    failed_ids: list[int] = []
     total = len(content_ids)
     done = 0
 
-    def _one(cid: int) -> tuple[int, dict]:
+    def _one(cid: int) -> tuple[int, dict, bool]:
         url = f"{MHY_BASE}/content/info?app_sn=sr_wiki&content_id={cid}"
         cache_file = CACHE_DIR / f"info_{cid}.json"
-        payload = fetch_json_cached(url, cache_file, refresh=refresh)
-        return cid, (payload.get("data") or {}).get("content") or {}
+        try:
+            payload = fetch_json_cached(url, cache_file, refresh=refresh)
+            return cid, (payload.get("data") or {}).get("content") or {}, False
+        except Exception as exc:
+            print(f"  [警告] [{label}] 拉取 content_id={cid} 失败，已降级为空详情: {exc}", flush=True)
+            return cid, {}, True
 
     with concurrent.futures.ThreadPoolExecutor(max_workers=MAX_WORKERS) as pool:
         futures = [pool.submit(_one, cid) for cid in content_ids]
         for fut in concurrent.futures.as_completed(futures):
-            cid, content = fut.result()
+            cid, content, failed = fut.result()
             results[cid] = content
+            if failed:
+                failed_ids.append(cid)
             done += 1
             if done % 80 == 0 or done == total:
                 print(f"  [{label}] 已同步 {done}/{total}", flush=True)
+
+    if failed_ids:
+        limit = max(3, int(total * 0.02))
+        if len(failed_ids) > limit:
+            raise RuntimeError(
+                f"[{label}] 详情拉取失败数量过多 ({len(failed_ids)}/{total} > 阈值 {limit})，已中止同步"
+            )
+        print(
+            f"  [汇总] [{label}] 共 {len(failed_ids)}/{total} 条详情降级为空（阈值 {limit}），继续同步",
+            flush=True,
+        )
     return results
 
 
