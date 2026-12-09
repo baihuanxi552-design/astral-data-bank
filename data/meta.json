@@ -1,7 +1,7 @@
 {
   "source": "米游社·星穹铁道观测枢官方实时 API",
   "iconSource": "sr.yatta.moe 官方原版 UI 透明图标",
-  "updatedAt": "2026-12-09 13:30:16",
+  "updatedAt": "2026-12-10 07:08:09",
   "mode": "all",
   "shardedCategories": [
     "characters",
@@ -14,7 +14,7 @@
     "./data/search/books.json",
     "./data/search/archives.json"
   ],
-  "searchDocCount": 12822,
+  "searchDocCount": 12823,
   "counts": {
     "characters": {
       "title": "角色",
