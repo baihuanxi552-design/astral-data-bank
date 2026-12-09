@@ -1,7 +1,7 @@
 {
   "source": "米游社·星穹铁道观测枢官方实时 API",
   "iconSource": "sr.yatta.moe 官方原版 UI 透明图标",
-  "updatedAt": "2026-12-01 19:46:35",
+  "updatedAt": "2026-12-09 13:30:16",
   "mode": "all",
   "shardedCategories": [
     "characters",
@@ -9,6 +9,12 @@
     "enemies",
     "events"
   ],
+  "searchShards": [
+    "./data/search/characters.json",
+    "./data/search/books.json",
+    "./data/search/archives.json"
+  ],
+  "searchDocCount": 12822,
   "counts": {
     "characters": {
       "title": "角色",
@@ -72,11 +78,5 @@
     "丹恒•饮月",
     "景元",
     "真珠"
-  ],
-  "searchShards": [
-    "./data/search/characters.json",
-    "./data/search/books.json",
-    "./data/search/archives.json"
-  ],
-  "searchDocCount": 12823
+  ]
 }
