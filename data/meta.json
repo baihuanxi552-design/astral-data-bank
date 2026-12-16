@@ -1,7 +1,7 @@
 {
   "source": "米游社·星穹铁道观测枢官方实时 API",
   "iconSource": "sr.yatta.moe 官方原版 UI 透明图标",
-  "updatedAt": "2026-12-10 07:08:09",
+  "updatedAt": "2026-12-17 02:40:34",
   "mode": "all",
   "shardedCategories": [
     "characters",
@@ -14,12 +14,12 @@
     "./data/search/books.json",
     "./data/search/archives.json"
   ],
-  "searchDocCount": 12823,
+  "searchDocCount": 12836,
   "counts": {
     "characters": {
       "title": "角色",
-      "synced": 101,
-      "totalAvailable": 101
+      "synced": 105,
+      "totalAvailable": 105
     },
     "lightcones": {
       "title": "光锥",
@@ -43,8 +43,8 @@
     },
     "items": {
       "title": "道具",
-      "synced": 1499,
-      "totalAvailable": 1499
+      "synced": 1504,
+      "totalAvailable": 1504
     },
     "enemies": {
       "title": "敌对物种",
@@ -68,15 +68,15 @@
     }
   },
   "latestCharacters": [
-    "星神★阿哈",
-    "银狼LV.999",
-    "火花",
-    "爻光",
-    "耀嘉音",
+    "流萤•末光",
+    "失乡客",
+    "开拓者•终末",
+    "开拓者•终末",
     "艾莲",
+    "耀嘉音",
+    "星神★阿哈",
     "黄泉",
     "丹恒•饮月",
-    "景元",
-    "真珠"
+    "景元"
   ]
 }
