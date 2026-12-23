@@ -1,7 +1,7 @@
 {
   "source": "米游社·星穹铁道观测枢官方实时 API",
   "iconSource": "sr.yatta.moe 官方原版 UI 透明图标",
-  "updatedAt": "2026-12-17 02:40:34",
+  "updatedAt": "2026-12-23 23:33:19",
   "mode": "all",
   "shardedCategories": [
     "characters",
@@ -14,7 +14,7 @@
     "./data/search/books.json",
     "./data/search/archives.json"
   ],
-  "searchDocCount": 12836,
+  "searchDocCount": 12841,
   "counts": {
     "characters": {
       "title": "角色",
@@ -23,8 +23,8 @@
     },
     "lightcones": {
       "title": "光锥",
-      "synced": 172,
-      "totalAvailable": 172
+      "synced": 173,
+      "totalAvailable": 173
     },
     "relics": {
       "title": "遗器",
@@ -68,15 +68,15 @@
     }
   },
   "latestCharacters": [
+    "艾莲",
+    "耀嘉音",
+    "知更鸟•晴歌",
     "流萤•末光",
     "失乡客",
     "开拓者•终末",
     "开拓者•终末",
-    "艾莲",
-    "耀嘉音",
     "星神★阿哈",
     "黄泉",
-    "丹恒•饮月",
-    "景元"
+    "丹恒•饮月"
   ]
 }
