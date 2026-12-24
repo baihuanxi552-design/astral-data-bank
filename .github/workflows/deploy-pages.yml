@@ -4,7 +4,11 @@ on:
   push:
     branches: ["main"]
   workflow_dispatch:
-  workflow_call:
+    inputs:
+      expected_sha:
+        description: "可选：自动同步已推送的数据提交 SHA；手动部署留空"
+        required: false
+        type: string
 
 permissions:
   contents: read
@@ -25,6 +29,20 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
+      - name: Verify the deployment commit
+        env:
+          EXPECTED_SHA: ${{ inputs.expected_sha || '' }}
+        run: |
+          set -euo pipefail
+          ACTUAL_SHA=$(git rev-parse HEAD)
+          MAIN_SHA=$(git ls-remote origin refs/heads/main | cut -f1)
+          echo "event=$GITHUB_SHA checkout=$ACTUAL_SHA main=$MAIN_SHA expected=${EXPECTED_SHA:-manual}"
+          if [[ "$GITHUB_REF" != refs/heads/main || "$ACTUAL_SHA" != "$GITHUB_SHA" || "$ACTUAL_SHA" != "$MAIN_SHA" || ( -n "$EXPECTED_SHA" && "$ACTUAL_SHA" != "$EXPECTED_SHA" ) ]]; then
+            echo "::error::Refusing to package a stale or unexpected Pages commit. Run a fresh deploy on main."
+            exit 1
+          fi
+          printf 'Pages checkout: `%s`\n' "$ACTUAL_SHA" >> "$GITHUB_STEP_SUMMARY"
+
       - name: Setup GitHub Pages
         id: pages
         uses: actions/configure-pages@v5
@@ -39,6 +57,15 @@ jobs:
         uses: actions/upload-pages-artifact@v3
         with:
           path: "_site"
+
+      - name: Recheck main before publishing
+        run: |
+          set -euo pipefail
+          MAIN_SHA=$(git ls-remote origin refs/heads/main | cut -f1)
+          if [[ "$MAIN_SHA" != "$GITHUB_SHA" ]]; then
+            echo "::error::main advanced after packaging; refusing to publish the old artifact."
+            exit 1
+          fi
 
       - name: Deploy to GitHub Pages
         id: deployment
