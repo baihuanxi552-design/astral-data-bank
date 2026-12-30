@@ -1,7 +1,7 @@
 {
   "source": "米游社·星穹铁道观测枢官方实时 API",
   "iconSource": "sr.yatta.moe 官方原版 UI 透明图标",
-  "updatedAt": "2026-12-23 23:33:19",
+  "updatedAt": "2026-12-31 00:03:45",
   "mode": "all",
   "shardedCategories": [
     "characters",
@@ -14,7 +14,7 @@
     "./data/search/books.json",
     "./data/search/archives.json"
   ],
-  "searchDocCount": 12841,
+  "searchDocCount": 13032,
   "counts": {
     "characters": {
       "title": "角色",
@@ -23,8 +23,8 @@
     },
     "lightcones": {
       "title": "光锥",
-      "synced": 173,
-      "totalAvailable": 173
+      "synced": 174,
+      "totalAvailable": 174
     },
     "relics": {
       "title": "遗器",
@@ -38,8 +38,8 @@
     },
     "books": {
       "title": "书籍",
-      "synced": 689,
-      "totalAvailable": 689
+      "synced": 701,
+      "totalAvailable": 701
     },
     "items": {
       "title": "道具",
